@@ -1,0 +1,6 @@
+{
+  "name": "LectoSuite",
+  "description": "Suite modular de entrenamiento visual y lectura rápida: búsqueda en tabla de Schulte, seguimiento por fijaciones y comparación periférica.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
