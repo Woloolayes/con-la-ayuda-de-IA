@@ -12,6 +12,7 @@ export function PantallaTurno({
   indicePrueba,
   totalPruebas,
   nivelDificultad,
+  ultimoTurno = null,
   alComenzarTurno,
   alCancelar,
 }) {
@@ -19,6 +20,11 @@ export function PantallaTurno({
   const infoNivel = obtenerInfoNivel(categoriaId, nivelDificultad);
 
   const destruirTeclado = registrarTecladoJuego(alComenzarTurno, 'button[data-cancelar="true"]');
+
+  const textoFase =
+    totalPruebas === 1
+      ? `Fase única · Jugador ${indiceJugador + 1} de ${totalJugadores}`
+      : `Jugador ${indiceJugador + 1} de ${totalJugadores} · Prueba ${indicePrueba + 1} de ${totalPruebas}`;
 
   const el = h(
     'main',
@@ -32,14 +38,21 @@ export function PantallaTurno({
         icono('Trophy', 16, '#92400e'),
         h('span', null, tituloEvento),
       ),
+      ultimoTurno
+        ? h(
+            'div',
+            {
+              className: 'card-white text-xs-muted font-mono-tabular',
+              style: { padding: '0.6rem 0.9rem', background: 'var(--amber-50)', borderColor: 'var(--amber-100)' },
+            },
+            `Último turno (${ultimoTurno.nombreJugador}): `,
+            h('strong', { style: { color: '#92400e' } }, `${ultimoTurno.scorePercent}%`),
+          )
+        : null,
       h(
         'div',
         { className: 'stack-xs' },
-        h(
-          'p',
-          { className: 'text-sm-muted tabular-nums' },
-          `Jugador ${indiceJugador + 1} de ${totalJugadores} · Prueba ${indicePrueba + 1} de ${totalPruebas}`,
-        ),
+        h('p', { className: 'text-sm-muted tabular-nums' }, textoFase),
         h('h1', { className: 'title-xl' }, `Turno de ${nombreJugador}`),
         h('p', { style: { fontSize: '1.125rem', fontWeight: '600', color: '#92400e' } }, categoria.titulo),
       ),

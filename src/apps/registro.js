@@ -88,6 +88,19 @@ export function crearConfiguracionesPorDefecto() {
   };
 }
 
+export function crearNivelesCompeticionPorDefecto() {
+  return {
+    busqueda: 3,
+    seguimiento: 3,
+    comparacion: 3,
+    campo_visual: 3,
+    flash: 3,
+    flash_traidor: 3,
+    vision_periferica: 3,
+    vision_periferica_2: 3,
+  };
+}
+
 export const CATEGORIAS = [
   {
     id: 'busqueda',

@@ -10,6 +10,7 @@ export function MenuPrincipal({
   alCambiarUsuario,
   alIrCategorias,
   alIrOlimpiada,
+  alIrOtrasHabilidades,
   alIrUsuarios,
 }) {
   const selectUsuario = h(
@@ -88,7 +89,7 @@ export function MenuPrincipal({
     ),
     h(
       'section',
-      { className: 'grid-3', 'aria-label': 'Opciones principales' },
+      { className: 'grid-2', 'aria-label': 'Opciones principales', style: { gap: '1.5rem' } },
       // 1. Categorías
       h(
         'div',
@@ -109,7 +110,7 @@ export function MenuPrincipal({
           h(
             'p',
             { className: 'text-sm-muted' },
-            'Elige entre Búsqueda, Seguimiento, Comparación, Campo Visual, Flash, Flash Traidor, Visión periférica o Visión Periférica 2 para entrenar con tus propios controles o disputar una competición individual.',
+            'Elige entre Búsqueda, Seguimiento, Comparación, Campo Visual, Flash, Flash Traidor, Visión periférica o Visión Periférica 2 para entrenar con tus propios controles o disputar una competición de 1 o más jugadores.',
           ),
         ),
         h(
@@ -176,6 +177,36 @@ export function MenuPrincipal({
           'button',
           { type: 'button', className: 'btn btn-outline btn-full', onClick: alIrUsuarios },
           h('span', null, 'Gestionar Usuarios'),
+          icono('ArrowRight', 16),
+        ),
+      ),
+      // 4. Otras habilidades
+      h(
+        'div',
+        {
+          className: 'paper-board card-panel',
+          style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.5rem' },
+        },
+        h(
+          'div',
+          { className: 'stack-sm' },
+          h(
+            'div',
+            { className: 'flex-between' },
+            h('span', { className: 'kicker' }, '04. Desarrollo personal'),
+            h('div', { className: 'icon-badge amber' }, icono('Compass', 20)),
+          ),
+          h('h2', { className: 'title-lg' }, 'Otras habilidades'),
+          h(
+            'p',
+            { className: 'text-sm-muted' },
+            'Aplicaciones prácticas de mejora personal independientes de la lectura rápida: entrena tu oído con el simulador de Dictado Musical y futuras disciplinas.',
+          ),
+        ),
+        h(
+          'button',
+          { type: 'button', className: 'btn btn-dark btn-full', onClick: alIrOtrasHabilidades },
+          h('span', null, 'Entrar a Otras habilidades'),
           icono('ArrowRight', 16),
         ),
       ),

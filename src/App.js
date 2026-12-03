@@ -9,6 +9,7 @@ import { FlashJuego } from './apps/flash/FlashJuego.js';
 import {
   CATEGORIAS,
   crearConfiguracionesPorDefecto,
+  crearNivelesCompeticionPorDefecto,
   obtenerInfoNivel,
 } from './apps/registro.js';
 import { SeguimientoControles } from './apps/seguimiento/SeguimientoControles.js';
@@ -22,18 +23,22 @@ import { MenuCategoriaDetalle } from './components/MenuCategoriaDetalle.js';
 import { MenuCategorias } from './components/MenuCategorias.js';
 import { MenuCompeticion } from './components/MenuCompeticion.js';
 import { MenuOlimpiada } from './components/MenuOlimpiada.js';
+import { MenuOtrasHabilidades } from './components/MenuOtrasHabilidades.js';
 import { MenuPrincipal } from './components/MenuPrincipal.js';
 import { PantallaTurno } from './components/PantallaTurno.js';
 import { VistaPodio } from './components/VistaPodio.js';
 import { VistaResultados } from './components/VistaResultados.js';
 import { VistaUsuarios } from './components/VistaUsuarios.js';
+import { DictadoMusicalApp } from './habilidades/dictadoMusical/DictadoMusicalApp.js';
 import {
   borrarHistorialUsuario,
   cargarHistorial,
+  cargarHistorialHabilidades,
   cargarOlimpiadas,
   cargarUsuarios,
   guardarMarcaOlimpica,
   guardarResultado,
+  guardarResultadoHabilidad,
   guardarUsuarioActivoId,
   guardarUsuarios,
   obtenerUsuarioActivoId,
@@ -45,6 +50,7 @@ export function montarAplicacion(raiz) {
   let usuarios = cargarUsuarios();
   let usuarioActivoId = obtenerUsuarioActivoId(usuarios);
   let historial = cargarHistorial();
+  let historialHabilidades = cargarHistorialHabilidades();
   let olimpiadas = cargarOlimpiadas();
   let silenciado = estaSilenciado();
 
@@ -90,6 +96,7 @@ export function montarAplicacion(raiz) {
       name: nombre,
       createdAt: new Date().toISOString(),
       configs: crearConfiguracionesPorDefecto(),
+      competitionLevels: crearNivelesCompeticionPorDefecto(),
     };
     usuarios = [...usuarios, nuevoUsuario];
     guardarUsuarios(usuarios);
@@ -131,6 +138,23 @@ export function montarAplicacion(raiz) {
     irAVista('MENU_CATEGORIA_DETALLE');
   };
 
+  const actualizarNivelCompeticionUsuario = (categoriaId, nuevoNivel) => {
+    const activo = obtenerUsuarioActivo();
+    usuarios = usuarios.map((u) =>
+      u.id === activo.id
+        ? {
+            ...u,
+            competitionLevels: {
+              ...crearNivelesCompeticionPorDefecto(),
+              ...(u.competitionLevels || {}),
+              [categoriaId]: nuevoNivel,
+            },
+          }
+        : u,
+    );
+    guardarUsuarios(usuarios);
+  };
+
   const terminarEntrenamiento = (categoriaId, porcentaje, metricas) => {
     const activo = obtenerUsuarioActivo();
     const resultado = {
@@ -139,6 +163,7 @@ export function montarAplicacion(raiz) {
       playerName: activo.name,
       appId: categoriaId,
       mode: 'practica',
+      config: { ...activo.configs[categoriaId] },
       date: new Date().toISOString(),
       scorePercent: porcentaje,
       metrics: metricas,
@@ -149,6 +174,7 @@ export function montarAplicacion(raiz) {
   };
 
   const iniciarCompeticion = (nivel, participantes) => {
+    actualizarNivelCompeticionUsuario(categoriaActiva, nivel);
     evento = {
       esOlimpiada: false,
       nivel,
@@ -187,7 +213,9 @@ export function montarAplicacion(raiz) {
       playerName: participanteActual.name,
       appId: categoriaPrueba,
       mode: 'competicion',
+      competitionLevel: evento.nivel,
       competitionTier: `Nivel ${evento.nivel}`,
+      config: { ...obtenerInfoNivel(categoriaPrueba, evento.nivel).config },
       date: new Date().toISOString(),
       scorePercent: porcentaje,
       metrics: metricas,
@@ -365,6 +393,7 @@ export function montarAplicacion(raiz) {
         alIrInicio: () => irAVista('MENU_PRINCIPAL'),
         alIrCategorias: () => irAVista('MENU_CATEGORIAS'),
         alIrOlimpiada: () => irAVista('MENU_OLIMPIADA'),
+        alIrOtrasHabilidades: () => irAVista('MENU_OTRAS_HABILIDADES'),
         alIrUsuarios: () => irAVista('USUARIOS'),
       }),
     );
@@ -387,7 +416,31 @@ export function montarAplicacion(raiz) {
         alCambiarUsuario: seleccionarUsuario,
         alIrCategorias: () => irAVista('MENU_CATEGORIAS'),
         alIrOlimpiada: () => irAVista('MENU_OLIMPIADA'),
+        alIrOtrasHabilidades: () => irAVista('MENU_OTRAS_HABILIDADES'),
         alIrUsuarios: () => irAVista('USUARIOS'),
+      });
+    } else if (vista === 'MENU_OTRAS_HABILIDADES') {
+      salida = MenuOtrasHabilidades({
+        usuarioActivo,
+        historialHabilidades,
+        alVolverInicio: () => irAVista('MENU_PRINCIPAL'),
+        alAbrirHabilidad: (habId) => {
+          if (habId === 'dictado_musical') {
+            irAVista('HABILIDAD_DICTADO_MUSICAL');
+          }
+        },
+      });
+    } else if (vista === 'HABILIDAD_DICTADO_MUSICAL') {
+      salida = DictadoMusicalApp({
+        usuarioActivo,
+        historialHabilidades,
+        alGuardarResultado: (res) => {
+          historialHabilidades = guardarResultadoHabilidad(res);
+        },
+        alActivarSonidoGlobal: () => {
+          if (silenciado) alternarSilencio();
+        },
+        alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
       });
     } else if (vista === 'MENU_CATEGORIAS') {
       salida = MenuCategorias({
@@ -415,6 +468,8 @@ export function montarAplicacion(raiz) {
         usuarios,
         usuarioActivo,
         historial,
+        alCambiarNivelCompeticion: (nuevoNivel) =>
+          actualizarNivelCompeticionUsuario(categoriaActiva, nuevoNivel),
         alVolver: () => irAVista('MENU_CATEGORIA_DETALLE'),
         alIniciarCompeticion: iniciarCompeticion,
       });
@@ -449,6 +504,8 @@ export function montarAplicacion(raiz) {
         (porcentaje, metricas) => terminarEntrenamiento(categoriaActiva, porcentaje, metricas),
       );
     } else if ((vista === 'COMPETICION_TURNO' || vista === 'OLIMPIADA_TURNO') && evento) {
+      const ultimoTurno =
+        evento.resultados.length > 0 ? evento.resultados[evento.resultados.length - 1] : null;
       salida = PantallaTurno({
         tituloEvento: evento.esOlimpiada
           ? `Olimpiada · Nivel ${evento.nivel}`
@@ -460,6 +517,7 @@ export function montarAplicacion(raiz) {
         indicePrueba: evento.indicePrueba,
         totalPruebas: evento.pruebas.length,
         nivelDificultad: evento.nivel,
+        ultimoTurno,
         alComenzarTurno: () =>
           irAVista(evento.esOlimpiada ? 'OLIMPIADA_JUEGO' : 'COMPETICION_JUEGO'),
         alCancelar: () => irAVista(evento.esOlimpiada ? 'MENU_OLIMPIADA' : 'MENU_COMPETICION'),

@@ -8,6 +8,7 @@ export function BarraSuperior({
   alIrInicio,
   alIrCategorias,
   alIrOlimpiada,
+  alIrOtrasHabilidades,
   alIrUsuarios,
 }) {
   const enCategorias =
@@ -25,6 +26,10 @@ export function BarraSuperior({
     vistaActual === 'OLIMPIADA_TURNO' ||
     vistaActual === 'OLIMPIADA_JUEGO' ||
     vistaActual === 'OLIMPIADA_PODIO';
+
+  const enOtrasHabilidades =
+    vistaActual === 'MENU_OTRAS_HABILIDADES' ||
+    vistaActual === 'HABILIDAD_DICTADO_MUSICAL';
 
   const crearEnlace = (texto, activo, onClick) =>
     h(
@@ -54,6 +59,7 @@ export function BarraSuperior({
         crearEnlace('Inicio', vistaActual === 'MENU_PRINCIPAL', alIrInicio),
         crearEnlace('Categorías', enCategorias, alIrCategorias),
         crearEnlace('Olimpiada', enOlimpiada, alIrOlimpiada),
+        crearEnlace('Otras habilidades', enOtrasHabilidades, alIrOtrasHabilidades),
         crearEnlace('Usuarios', vistaActual === 'USUARIOS', alIrUsuarios),
       ),
       h(
@@ -74,6 +80,7 @@ export function BarraSuperior({
       crearEnlace('Inicio', vistaActual === 'MENU_PRINCIPAL', alIrInicio),
       crearEnlace('Categorías', enCategorias, alIrCategorias),
       crearEnlace('Olimpiada', enOlimpiada, alIrOlimpiada),
+      crearEnlace('Otras habilidades', enOtrasHabilidades, alIrOtrasHabilidades),
       crearEnlace('Usuarios', vistaActual === 'USUARIOS', alIrUsuarios),
     ),
   );

@@ -1,5 +1,8 @@
 import { obtenerCategoria } from '../apps/registro.js';
-import { obtenerNivelUsuarioCategoria } from '../utils/almacenamiento.js';
+import {
+  obtenerMejorNivelAjustes,
+  obtenerMejorNivelCompeticion,
+} from '../utils/almacenamiento.js';
 import { h } from '../utils/dom.js';
 import { icono } from '../utils/iconos.js';
 
@@ -13,7 +16,19 @@ export function MenuCategoriaDetalle({
   alIrCompeticion,
 }) {
   const categoria = obtenerCategoria(categoriaId);
-  const nivel = obtenerNivelUsuarioCategoria(historial, usuarioActivo.id, categoriaId);
+  const nivelCompActual = usuarioActivo.competitionLevels?.[categoriaId] ?? 3;
+  const mejorAjustes = obtenerMejorNivelAjustes(
+    historial,
+    usuarioActivo.id,
+    categoriaId,
+    usuarioActivo.configs[categoriaId],
+  );
+  const mejorComp = obtenerMejorNivelCompeticion(
+    historial,
+    usuarioActivo.id,
+    categoriaId,
+    nivelCompActual,
+  );
 
   const etiquetaControles =
     categoriaId === 'busqueda'
@@ -87,9 +102,9 @@ export function MenuCategoriaDetalle({
           h(
             'span',
             { className: 'text-xs-muted tabular-nums' },
-            `Usuario: ${usuarioActivo.name} · Mejor nivel: ${
-              nivel.mejor !== null ? `${nivel.mejor}%` : '—'
-            } · ${nivel.total} ${nivel.total === 1 ? 'partida' : 'partidas'}`,
+            `Usuario: ${usuarioActivo.name} · Mejor nivel (ajustes actuales): ${mejorAjustes.mejor}% (${mejorAjustes.total} ${
+              mejorAjustes.total === 1 ? 'partida' : 'partidas'
+            }) · Mejor nivel (Competición Nv. ${nivelCompActual}): ${mejorComp.mejor}%`,
           ),
         ),
         h('h1', { className: 'title-xl' }, categoria.titulo),
@@ -140,7 +155,11 @@ export function MenuCategoriaDetalle({
             'div',
             { className: 'stack-xs' },
             h('div', { className: 'font-display', style: { fontSize: '1.125rem', fontWeight: '700' } }, 'Competición'),
-            h('div', { className: 'text-xs-muted' }, `Niveles estandarizados de ${categoria.titulo} para 1 o más jugadores.`),
+            h(
+              'div',
+              { className: 'text-xs-muted' },
+              `Niveles estandarizados para 1 o más jugadores (Nivel ${nivelCompActual} · Mejor nivel: ${mejorComp.mejor}%).`,
+            ),
           ),
         ),
       ),

@@ -2,6 +2,17 @@ import { CATEGORIAS, obtenerCategoria } from '../apps/registro.js';
 import { h } from '../utils/dom.js';
 import { icono } from '../utils/iconos.js';
 
+function formatearDetalle(categoriaId, m) {
+  if (!m) return '—';
+  if (categoriaId === 'busqueda') {
+    return `${m.totalMuestras ?? 0} elem. · ${m.segundos ?? 0}s · ${m.fallos ?? 0} err.`;
+  }
+  if (categoriaId === 'flash' || categoriaId === 'flash_traidor') {
+    return `${m.aciertos ?? 0}/${m.totalMuestras ?? 0} aciertos · ${m.fallos ?? 0} fallos`;
+  }
+  return `${m.aciertos ?? 0}/${m.totalMuestras ?? 0} aciertos · ${m.pasadas ?? 0} pasadas · ${m.fallos ?? 0} fallos`;
+}
+
 export function VistaPodio({
   esOlimpiada,
   categoriaId,
@@ -23,11 +34,13 @@ export function VistaPodio({
         nombre: r.nombreJugador,
         porCategoria: {},
         lista: [],
+        metrics: null,
       });
     }
     const entrada = mapaParticipantes.get(r.indiceJugador);
     entrada.porCategoria[r.categoriaId] = r.scorePercent;
     entrada.lista.push(r.scorePercent);
+    entrada.metrics = r.metrics || null;
   }
 
   const clasificacion = Array.from(mapaParticipantes.values())
@@ -36,7 +49,21 @@ export function VistaPodio({
       const media = item.lista.length > 0 ? Math.trunc(suma / item.lista.length) : 0;
       return { ...item, media };
     })
-    .sort((a, b) => b.media - a.media);
+    .sort((a, b) => {
+      if (b.media !== a.media) return b.media - a.media;
+      if (!esOlimpiada) {
+        const fallosA = a.metrics?.fallos ?? 0;
+        const fallosB = b.metrics?.fallos ?? 0;
+        if (fallosA !== fallosB) return fallosA - fallosB;
+        if (categoriaId === 'busqueda') {
+          const segA = a.metrics?.segundos ?? 0;
+          const segB = b.metrics?.segundos ?? 0;
+          if (segA !== segB) return segA - segB;
+        }
+        return (b.metrics?.aciertos ?? 0) - (a.metrics?.aciertos ?? 0);
+      }
+      return 0;
+    });
 
   return h(
     'main',
@@ -51,7 +78,7 @@ export function VistaPodio({
           'div',
           { className: 'flex-row kicker' },
           icono('Trophy', 16, '#92400e'),
-          h('span', null, esOlimpiada ? 'Olimpiada completada' : 'Competición completada'),
+          h('span', null, esOlimpiada ? 'Olimpiada completada' : 'Fase de competición completada'),
         ),
         h('h1', { className: 'title-xl' }, titulo),
       ),
@@ -71,8 +98,8 @@ export function VistaPodio({
               h('th', null, 'Jugador'),
               esOlimpiada
                 ? CATEGORIAS.map((cat) => h('th', { className: 'text-right' }, cat.titulo))
-                : null,
-              h('th', { className: 'text-right' }, esOlimpiada ? 'Media Olímpica' : 'Nivel'),
+                : h('th', null, 'Detalle'),
+              h('th', { className: 'text-right' }, esOlimpiada ? 'Media Olímpica' : 'Resultado'),
             ),
           ),
           h(
@@ -92,7 +119,7 @@ export function VistaPodio({
                         fila.porCategoria[cat.id] !== undefined ? `${fila.porCategoria[cat.id]}%` : '—',
                       ),
                     )
-                  : null,
+                  : h('td', { className: 'text-xs-muted font-mono-tabular' }, formatearDetalle(categoriaId, fila.metrics)),
                 h(
                   'td',
                   {

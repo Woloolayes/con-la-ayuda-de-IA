@@ -1,4 +1,7 @@
-import { crearConfiguracionesPorDefecto } from '../apps/registro.js';
+import {
+  crearConfiguracionesPorDefecto,
+  crearNivelesCompeticionPorDefecto,
+} from '../apps/registro.js';
 
 const CLAVE_USUARIOS = 'entrenalector_usuarios_v1';
 const CLAVE_USUARIO_ACTIVO = 'entrenalector_usuario_activo_v1';
@@ -137,9 +140,20 @@ export function cargarUsuarios() {
             modificado = true;
           }
 
+          if (!u?.competitionLevels) {
+            modificado = true;
+          }
+
           if (modificado) {
             huboCambio = true;
-            return { ...u, configs: configsActual };
+            return {
+              ...u,
+              configs: configsActual,
+              competitionLevels: {
+                ...crearNivelesCompeticionPorDefecto(),
+                ...(u?.competitionLevels || {}),
+              },
+            };
           }
           return u;
         });
@@ -156,11 +170,16 @@ export function cargarUsuarios() {
   const previos = leerUsuariosPrevios();
   if (previos) {
     const defecto = crearConfiguracionesPorDefecto();
+    const nivelesDefecto = crearNivelesCompeticionPorDefecto();
     const migrados = previos.map((u) => ({
       ...u,
       configs: {
         ...defecto,
         ...(u.configs || {}),
+      },
+      competitionLevels: {
+        ...nivelesDefecto,
+        ...(u.competitionLevels || {}),
       },
     }));
     guardarUsuarios(migrados);
@@ -183,6 +202,7 @@ export function cargarUsuarios() {
       vision_periferica: { ...defecto.vision_periferica },
       vision_periferica_2: { ...defecto.vision_periferica_2 },
     },
+    competitionLevels: crearNivelesCompeticionPorDefecto(),
   };
 
   guardarUsuarios([usuarioInicial]);
@@ -274,6 +294,53 @@ export function obtenerNivelUsuarioCategoria(historial, usuarioId, categoriaId) 
   return { mejor, ultimo, total: partidas.length };
 }
 
+export function configsIguales(categoriaId, cfgA, cfgB) {
+  if (!cfgA || !cfgB) return false;
+  const defecto = crearConfiguracionesPorDefecto()[categoriaId] || {};
+  const claves = new Set([...Object.keys(defecto), ...Object.keys(cfgA), ...Object.keys(cfgB)]);
+  for (const clave of claves) {
+    const valA = cfgA[clave] !== undefined ? cfgA[clave] : defecto[clave];
+    const valB = cfgB[clave] !== undefined ? cfgB[clave] : defecto[clave];
+    if (valA !== valB) return false;
+  }
+  return true;
+}
+
+// Mejor nivel del usuario en modo entrenamiento para los ajustes actuales (0 si no se ha jugado aún)
+export function obtenerMejorNivelAjustes(historial, usuarioId, categoriaId, configActual) {
+  const partidas = historial.filter(
+    (h) =>
+      h.playerId === usuarioId &&
+      h.appId === categoriaId &&
+      h.mode === 'practica' &&
+      configsIguales(categoriaId, h.config, configActual),
+  );
+  if (partidas.length === 0) {
+    return { mejor: 0, ultimo: 0, total: 0 };
+  }
+  const mejor = Math.max(...partidas.map((p) => p.scorePercent));
+  const ultimo = partidas[0].scorePercent;
+  return { mejor, ultimo, total: partidas.length };
+}
+
+// Mejor nivel del usuario en modo competición para un nivel estandarizado concreto (0 si no se ha jugado aún)
+export function obtenerMejorNivelCompeticion(historial, usuarioId, categoriaId, nivelCompeticion) {
+  const etiquetaNivel = `Nivel ${nivelCompeticion}`;
+  const partidas = historial.filter(
+    (h) =>
+      h.playerId === usuarioId &&
+      h.appId === categoriaId &&
+      h.mode === 'competicion' &&
+      (h.competitionLevel === nivelCompeticion || h.competitionTier === etiquetaNivel),
+  );
+  if (partidas.length === 0) {
+    return { mejor: 0, ultimo: 0, total: 0 };
+  }
+  const mejor = Math.max(...partidas.map((p) => p.scorePercent));
+  const ultimo = partidas[0].scorePercent;
+  return { mejor, ultimo, total: partidas.length };
+}
+
 const CLAVE_OLIMPIADAS = 'entrenalector_olimpiadas_v1';
 
 export function cargarOlimpiadas() {
@@ -299,4 +366,41 @@ export function guardarMarcaOlimpica(marca) {
   }
   return actualizado;
 }
+
+const CLAVE_HISTORIAL_HABILIDADES = 'entrenalector_habilidades_v1';
+
+export function cargarHistorialHabilidades() {
+  try {
+    const raw = localStorage.getItem(CLAVE_HISTORIAL_HABILIDADES);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function guardarResultadoHabilidad(resultado) {
+  const actual = cargarHistorialHabilidades();
+  const actualizado = [resultado, ...actual].slice(0, 200);
+  try {
+    localStorage.setItem(CLAVE_HISTORIAL_HABILIDADES, JSON.stringify(actualizado));
+  } catch {
+    // ignorar
+  }
+  return actualizado;
+}
+
+export function obtenerEstadisticasHabilidad(historialHabilidades, usuarioId, habilidadId) {
+  const partidas = historialHabilidades.filter(
+    (h) => h.playerId === usuarioId && h.skillId === habilidadId,
+  );
+  if (partidas.length === 0) {
+    return { mejor: 0, ultimo: 0, total: 0 };
+  }
+  const mejor = Math.max(...partidas.map((p) => p.scorePercent));
+  const ultimo = partidas[0].scorePercent;
+  return { mejor, ultimo, total: partidas.length };
+}
+
 

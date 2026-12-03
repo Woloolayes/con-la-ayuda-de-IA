@@ -990,3 +990,170 @@ select {
   padding: 0.65rem 0;
   border-bottom: 1px solid rgba(231, 229, 228, 0.7);
 }
+
+/* Dictado Musical (Otras habilidades) */
+.segmented-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.65rem;
+  background: var(--stone-100);
+  border: 1px solid var(--border-stone);
+}
+
+.segmented-btn {
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.segmented-btn:hover {
+  color: var(--stone-900);
+}
+
+.segmented-btn.is-active {
+  background: var(--bg-white);
+  color: var(--stone-900);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.staff-box {
+  width: 100%;
+  overflow-x: auto;
+  background: #ffffff;
+  border: 1px solid var(--border-stone);
+  border-radius: 0.75rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.staff-svg {
+  display: block;
+  width: 100%;
+  min-width: 480px;
+  height: auto;
+}
+
+.piano-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.piano-keyboard {
+  position: relative;
+  width: 100%;
+  min-width: 460px;
+  height: 152px;
+  user-select: none;
+}
+
+.piano-whites {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+  gap: 3px;
+}
+
+.piano-white-key {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.55rem;
+  background: #ffffff;
+  border: 1px solid var(--border-stone-strong);
+  border-bottom: 3px solid #d6d3d1;
+  border-radius: 0 0 0.5rem 0.5rem;
+  color: var(--stone-900);
+  font-family: var(--font-tabular);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.08s ease, transform 0.06s ease;
+}
+
+.piano-white-key:hover {
+  background: var(--amber-50);
+  border-color: var(--amber-600);
+}
+
+.piano-white-key:active,
+.piano-white-key.is-playing {
+  background: var(--amber-100);
+  border-color: var(--amber-700);
+  transform: translateY(2px);
+}
+
+.piano-white-key.is-out-of-scale {
+  background: #f5f5f4;
+  color: #78716c;
+}
+
+.piano-black-key {
+  position: absolute;
+  top: 0;
+  height: 58%;
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.45rem;
+  background: var(--stone-900);
+  border: 1px solid #0c0a09;
+  border-bottom: 3px solid #0c0a09;
+  border-radius: 0 0 0.35rem 0.35rem;
+  color: #fafaf9;
+  font-family: var(--font-tabular);
+  font-size: 0.62rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.08s ease, transform 0.06s ease;
+}
+
+.piano-black-key:hover {
+  background: #44403c;
+}
+
+.piano-black-key:active,
+.piano-black-key.is-playing {
+  background: var(--amber-700);
+  transform: translateY(2px);
+}
+
+.piano-black-key.is-out-of-scale {
+  background: #57534e;
+  color: #d6d3d1;
+}
+
+.piano-key-label,
+.piano-black-label {
+  pointer-events: none;
+  line-height: 1;
+}
+
+.dictation-diff-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+  font-size: 0.78rem;
+  padding-top: 0.25rem;
+}
+
+.diff-item.is-ok {
+  color: var(--emerald-700);
+  font-weight: 600;
+}
+
+.diff-item.is-err {
+  color: var(--red-700);
+  font-weight: 600;
+}
+
