@@ -86,11 +86,6 @@ export function DictadoMusicalApp({
   const resultadoWrap = h('div', null);
   const historialWrap = h('div', { className: 'stack-xs' });
 
-  const desuscribirAudio = suscribirEstadoAudio((est) => {
-    estadoPiano = est;
-    renderEstadoPiano();
-  });
-
   const renderEstadoPiano = () => {
     if (estadoPiano === 'listo') {
       estadoPianoEl.textContent = 'Piano acústico Salamander listo';
@@ -106,6 +101,11 @@ export function DictadoMusicalApp({
       estadoPianoEl.className = 'piano-status-pill';
     }
   };
+
+  const desuscribirAudio = suscribirEstadoAudio((est) => {
+    estadoPiano = est;
+    renderEstadoPiano();
+  });
 
   const detenerTodo = () => {
     detenerReproduccionPiano();
@@ -437,6 +437,7 @@ export function DictadoMusicalApp({
   };
 
   const renderTransporte = () => {
+    if (!dictado) return;
     const es8 = dictado.numCompases >= 8;
 
     const crearBtnFrag = (tipo, etiqueta, subtitulo) => {
