@@ -20,7 +20,7 @@ export const HABILIDADES = [
   {
     id: 'dictado_musical',
     titulo: 'Dictado Musical',
-    subtitulo: 'Progresión pedagógica Robles Ojeda (1 y 2 voces)',
+    subtitulo: 'Progresión pedagógica de conservatorio (1 y 2 voces)',
     descripcion:
       'Dictados progresivos en 5 niveles hasta contrapunto a 2 voces en Sol y Fa, con tónica y entonación, fragmentos A–D, ficha de alumno o editor VexFlow y piano Salamander.',
     etiqueta: 'Entrenamiento auditivo',

@@ -36,7 +36,7 @@ import {
   construirSegmentoReproduccion,
   crearFichaVaciaAlumno,
   evaluarFichaAlumno,
-  generarDictadoRobles,
+  generarDictadoProgresivo,
   obtenerNivelInfo,
   obtenerTonalidad,
   recalcularAlteracionesCompas,
@@ -128,7 +128,7 @@ export function DictadoMusicalApp({
       config.tonalidadId = 'aleatoria';
     }
 
-    dictado = generarDictadoRobles({
+    dictado = generarDictadoProgresivo({
       nivel: config.nivel,
       tonalidadId: config.tonalidadId === 'aleatoria' ? null : config.tonalidadId,
       compasTexto: config.compasTexto,
@@ -576,7 +576,7 @@ export function DictadoMusicalApp({
             controlesVoces,
           ),
         ),
-        // Fragmentos metodológicos Robles Ojeda A, B, C, D + Comprobación final
+        // Fragmentos progresivos A, B, C, D + Comprobación final
         h(
           'div',
           {
@@ -1010,7 +1010,7 @@ export function DictadoMusicalApp({
       ),
     ),
     avisoSilencioWrap,
-    // Selector progresivo de 5 niveles (Metodología Gabriel Robles Ojeda)
+    // Selector progresivo de 5 niveles
     h(
       'section',
       { className: 'paper-board card-panel stack-md' },
@@ -1023,7 +1023,7 @@ export function DictadoMusicalApp({
           h(
             'span',
             { className: 'kicker' },
-            'Otras habilidades · Metodología Gabriel Robles Ojeda (80 Dictados a dos voces)',
+            'Otras habilidades · Entrenamiento auditivo progresivo (1 y 2 voces)',
           ),
           h('h1', { className: 'title-lg' }, 'Dictado Musical Progresivo'),
         ),

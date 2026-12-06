@@ -1291,7 +1291,7 @@ select {
   word-break: break-word;
 }
 
-/* Dictado Musical Progresivo (Metodología Robles Ojeda + VexFlow) */
+/* Dictado Musical Progresivo (1 y 2 voces + VexFlow) */
 .levels-grid {
   display: grid;
   grid-template-columns: 1fr;

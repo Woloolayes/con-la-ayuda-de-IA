@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Teoría musical, progresión pedagógica Robles Ojeda (5 niveles), contrapunto a 2 voces y evaluación
+// Teoría musical, progresión pedagógica de dictado (5 niveles), contrapunto a 2 voces y evaluación
 
 export const NIVELES_DICTADO = [
   {
@@ -84,7 +84,7 @@ export const NIVELES_DICTADO = [
   },
   {
     nivel: 5,
-    titulo: 'Nivel 5 · 80 Dictados (2 Voces)',
+    titulo: 'Nivel 5 · Avanzado (2 Voces)',
     etiquetaCorta: '2 voces · Avanzado',
     resumen: 'Contrapunto independiente · Imitaciones, floreos, retardos y flexiones',
     dosVoces: true,
@@ -447,7 +447,7 @@ function construirPlanArmonico(numCompases, nivel, modo) {
 }
 
 // Selecciona nota en 1 voz respetando ámbito, conducción melódica, sensibles y cromatismos
-function generarMonodiaRobles(nivel, tonalidad, compasInfo, numCompases) {
+function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
   const plan = construirPlanArmonico(numCompases, nivel, tonalidad.modo);
   // Nivel 1: ámbito de 5ª (grados 0..4 en octava 4, o -3..4 ajustado al registro cómodo)
   const gradoMin = nivel === 1 ? 0 : -2;
@@ -595,7 +595,7 @@ function esConsonanciaArmonica(midiSup, midiInf) {
 }
 
 // Generador a 2 voces (Niveles 4 y 5) con reglas reales de conducción de voces y contrapunto
-function generarDosVocesRobles(nivel, tonalidad, compasInfo, numCompases) {
+function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
   const plan = construirPlanArmonico(numCompases, nivel, tonalidad.modo);
   const octSoprano = 4;
   const octBajo = 3;
@@ -629,7 +629,7 @@ function generarDosVocesRobles(nivel, tonalidad, compasInfo, numCompases) {
         patron2 = compasInfo.texto === '2/4' ? ['h'] : compasInfo.texto === '3/4' ? ['hd'] : ['h', 'h'];
       }
     } else {
-      // Nivel 5: Estilo 80 Dictados a dos voces (contrapunto independiente, imitaciones, floreos, retardos)
+      // Nivel 5: Contrapunto tonal a dos voces independiente (imitaciones, floreos, retardos)
       const p1Opciones = obtenerPatronesRitmicos(compasInfo.texto, 3, esCadenciaFinal || esSemicadencia, true);
       patron1 = elegir(p1Opciones);
 
@@ -848,7 +848,7 @@ function generarDosVocesRobles(nivel, tonalidad, compasInfo, numCompases) {
   return compases;
 }
 
-export function generarDictadoRobles({
+export function generarDictadoProgresivo({
   nivel = 1,
   tonalidadId = null,
   compasTexto = null,
@@ -870,11 +870,11 @@ export function generarDictadoRobles({
   const compasesTotales = numCompases || nivelInfo.compasesPorDefecto;
 
   const compases = nivelInfo.dosVoces
-    ? generarDosVocesRobles(nivelInfo.nivel, tonalidad, compasInfo, compasesTotales)
-    : generarMonodiaRobles(nivelInfo.nivel, tonalidad, compasInfo, compasesTotales);
+    ? generarDosVocesProgresivo(nivelInfo.nivel, tonalidad, compasInfo, compasesTotales)
+    : generarMonodiaProgresiva(nivelInfo.nivel, tonalidad, compasInfo, compasesTotales);
 
   return {
-    id: `robles-${Date.now()}`,
+    id: `dictado-${Date.now()}`,
     nivel: nivelInfo.nivel,
     nivelInfo,
     tonalidad,
@@ -955,7 +955,7 @@ export function construirSegmentoReproduccion(dictado, tipoSegmento = 'completo'
     cursorNegras += compas.negrasPorCompas;
   }
 
-  // Añadir la primera nota/díada del compás siguiente como enlace (metodología Robles Ojeda)
+  // Añadir la primera nota/díada del compás siguiente como enlace de estudio
   if (enlaceSiguiente && indices.length > 0) {
     const idxEnlace = indices[indices.length - 1] + 1;
     const compEnlace = compases[idxEnlace];
