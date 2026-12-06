@@ -15,6 +15,7 @@
  */
 
 // Renderizador editorial de partituras con VexFlow (vía CDN) + cursor en tiempo real + edición interactiva
+import { asegurarVexFlow } from './cargadorCdn.js';
 import { FIGURAS_VEX, resolverNotaDesdePasoVex } from './teoriaMusical.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -95,8 +96,13 @@ export function renderizarPartituraVexFlow(
   if (!VF) {
     const aviso = document.createElement('p');
     aviso.className = 'text-sm-muted';
-    aviso.textContent = 'No se pudo cargar VexFlow desde el CDN. Comprueba la conexión a internet.';
+    aviso.textContent = 'Cargando partitura musical (VexFlow)...';
     contenedor.appendChild(aviso);
+    asegurarVexFlow().then((vf) => {
+      if (!vf) {
+        aviso.textContent = 'No se pudo cargar VexFlow desde el CDN. Comprueba la conexión a internet.';
+      }
+    });
     return { actualizarCursor: () => {} };
   }
 

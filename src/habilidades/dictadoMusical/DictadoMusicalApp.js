@@ -27,6 +27,7 @@ import {
   sonarNotaPiano,
   suscribirEstadoAudio,
 } from './audioPiano.js';
+import { asegurarToneJs, asegurarVexFlow } from './cargadorCdn.js';
 import { renderizarPartituraVexFlow } from './partituraVexFlow.js';
 import {
   COMPASES_INFO,
@@ -981,7 +982,14 @@ export function DictadoMusicalApp({
     renderResultado();
   };
 
+  let destruido = false;
   crearNuevoDictado();
+  if (!window.Vex?.Flow) {
+    asegurarVexFlow().then((vf) => {
+      if (vf && !destruido) renderPartitura();
+    });
+  }
+  asegurarToneJs();
 
   const el = h(
     'main',
@@ -1053,6 +1061,7 @@ export function DictadoMusicalApp({
   return {
     el,
     destruir: () => {
+      destruido = true;
       detenerTodo();
       desuscribirAudio();
     },

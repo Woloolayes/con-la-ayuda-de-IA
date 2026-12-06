@@ -16,6 +16,7 @@
 
 // Motor de audio basado en Tone.js (CDN) con muestras de Salamander Grand Piano
 import { estaSilenciado } from '../../utils/sonido.js';
+import { asegurarToneJs } from './cargadorCdn.js';
 import { construirNotaDesdeGrado } from './teoriaMusical.js';
 
 const SALAMANDER_BASE = 'https://tonejs.github.io/audio/salamander/';
@@ -84,7 +85,7 @@ function midiANombreTone(midi) {
 }
 
 export async function asegurarAudioListo() {
-  const Tone = window.Tone;
+  const Tone = window.Tone || (await asegurarToneJs());
   if (!Tone) return false;
 
   if (Tone.context?.state !== 'running') {
