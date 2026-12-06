@@ -1,3 +1,15 @@
+/*
+ * EntrenaLector.es — Entrenamiento visual y lectura rápida
+ * Copyright (C) 2026 EntrenaLector (entrenalector@gmail.com)
+ *
+ * Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo
+ * los términos de la Licencia Pública General de Affero de GNU (AGPLv3)
+ * publicada por la Free Software Foundation, ya sea la versión 3 de la
+ * Licencia o (a tu elección) cualquier versión posterior.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';

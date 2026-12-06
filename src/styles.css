@@ -1,3 +1,19 @@
+/*
+ * EntrenaLector.es — Entrenamiento visual y lectura rápida
+ * Copyright (C) 2026 EntrenaLector (entrenalector@gmail.com)
+ *
+ * Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo
+ * los términos de la Licencia Pública General de Affero de GNU (AGPLv3)
+ * publicada por la Free Software Foundation, ya sea la versión 3 de la
+ * Licencia o (a tu elección) cualquier versión posterior.
+ *
+ * Deberías haber recibido una copia de la Licencia Pública General de Affero
+ * de GNU junto con este programa. En caso contrario, consulta
+ * <https://www.gnu.org/licenses/agpl-3.0.html>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
 :root {
   --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
@@ -1156,4 +1172,251 @@ select {
   color: var(--red-700);
   font-weight: 600;
 }
+
+/* Pie de página y licencia */
+.site-footer {
+  width: 100%;
+  border-top: 1px solid rgba(231, 229, 228, 0.9);
+  background: rgba(250, 246, 238, 0.9);
+  margin-top: 2rem;
+}
+
+.site-footer-inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.15rem 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.footer-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.footer-license-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.45rem;
+  background: var(--amber-100);
+  color: var(--amber-800);
+  font-size: 0.75rem;
+}
+
+.footer-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--amber-800);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.footer-link-btn:hover,
+.footer-link-btn.is-active {
+  color: var(--stone-900);
+}
+
+.footer-contact-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.footer-email-link {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--amber-800);
+  text-decoration: none;
+}
+
+.footer-email-link:hover {
+  text-decoration: underline;
+  color: var(--stone-900);
+}
+
+.footer-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--border-stone-strong);
+  background: var(--bg-white);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.footer-copy-btn:hover {
+  background: var(--stone-100);
+  color: var(--stone-900);
+}
+
+.license-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.license-pre {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-stone);
+  background: var(--stone-50);
+  color: var(--stone-800);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Dictado Musical Progresivo (Metodología Robles Ojeda + VexFlow) */
+.levels-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+@media (min-width: 768px) {
+  .levels-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1120px) {
+  .levels-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.level-stage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.25rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-stone);
+  background: var(--bg-white);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.level-stage-card:hover {
+  border-color: var(--amber-600);
+  background: var(--amber-50);
+}
+
+.level-stage-card.is-active {
+  border-color: var(--amber-700);
+  background: var(--amber-50);
+  box-shadow: inset 0 0 0 1px var(--amber-700);
+}
+
+.level-stage-title {
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--stone-900);
+}
+
+.level-stage-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--amber-800);
+}
+
+.level-stage-desc {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.dictation-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.transport-panel {
+  background: var(--bg-white);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.85rem;
+  padding: 0.9rem 1rem;
+}
+
+.editor-toolbar {
+  background: var(--stone-50);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  gap: 0.6rem;
+}
+
+.conservatory-sheet {
+  width: 100%;
+  background: #fffefb;
+  border: 1px solid var(--border-stone-strong);
+  border-radius: 0.85rem;
+  padding: 0.85rem 0.75rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 10px rgba(28, 25, 23, 0.04);
+  overflow-x: auto;
+}
+
+.vex-score-svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  user-select: none;
+}
+
+.piano-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-stone);
+  background: var(--bg-white);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.piano-status-pill.is-ready {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: var(--emerald-800);
+}
+
+.piano-status-pill.is-loading {
+  border-color: #fde68a;
+  background: var(--amber-50);
+  color: var(--amber-800);
+}
+
 

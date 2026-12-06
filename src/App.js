@@ -1,3 +1,19 @@
+/*
+ * EntrenaLector.es — Entrenamiento visual y lectura rápida
+ * Copyright (C) 2026 EntrenaLector (entrenalector@gmail.com)
+ *
+ * Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo
+ * los términos de la Licencia Pública General de Affero de GNU (AGPLv3)
+ * publicada por la Free Software Foundation, ya sea la versión 3 de la
+ * Licencia o (a tu elección) cualquier versión posterior.
+ *
+ * Deberías haber recibido una copia de la Licencia Pública General de Affero
+ * de GNU junto con este programa. En caso contrario, consulta
+ * <https://www.gnu.org/licenses/agpl-3.0.html>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
 import { BusquedaControles } from './apps/busqueda/BusquedaControles.js';
 import { BusquedaJuego } from './apps/busqueda/BusquedaJuego.js';
 import { CampoVisualControles } from './apps/campoVisual/CampoVisualControles.js';
@@ -26,6 +42,8 @@ import { MenuOlimpiada } from './components/MenuOlimpiada.js';
 import { MenuOtrasHabilidades } from './components/MenuOtrasHabilidades.js';
 import { MenuPrincipal } from './components/MenuPrincipal.js';
 import { PantallaTurno } from './components/PantallaTurno.js';
+import { PiePagina } from './components/PiePagina.js';
+import { VistaLicencia } from './components/VistaLicencia.js';
 import { VistaPodio } from './components/VistaPodio.js';
 import { VistaResultados } from './components/VistaResultados.js';
 import { VistaUsuarios } from './components/VistaUsuarios.js';
@@ -55,6 +73,7 @@ export function montarAplicacion(raiz) {
   let silenciado = estaSilenciado();
 
   let vista = 'MENU_PRINCIPAL';
+  let vistaAnterior = 'MENU_PRINCIPAL';
   let categoriaActiva = 'busqueda';
   let ultimoResultado = null;
   let evento = null;
@@ -63,7 +82,8 @@ export function montarAplicacion(raiz) {
 
   const barraWrap = h('div', null);
   const mainWrap = h('div', { className: 'app-main-wrap' });
-  const shell = h('div', { className: 'app-shell' }, barraWrap, mainWrap);
+  const pieWrap = h('div', null);
+  const shell = h('div', { className: 'app-shell' }, barraWrap, mainWrap, pieWrap);
 
   reemplazarContenido(raiz, shell);
 
@@ -71,8 +91,12 @@ export function montarAplicacion(raiz) {
     usuarios.find((u) => u.id === usuarioActivoId) || usuarios[0];
 
   const irAVista = (nuevaVista) => {
+    if (nuevaVista === 'LICENCIA' && vista !== 'LICENCIA') {
+      vistaAnterior = vista;
+    }
     vista = nuevaVista;
     renderBarra();
+    renderPie();
     renderVista();
   };
 
@@ -399,6 +423,16 @@ export function montarAplicacion(raiz) {
     );
   }
 
+  function renderPie() {
+    reemplazarContenido(
+      pieWrap,
+      PiePagina({
+        vistaActual: vista,
+        alVerLicencia: () => irAVista('LICENCIA'),
+      }),
+    );
+  }
+
   function renderVista() {
     if (destruirVistaActual) {
       destruirVistaActual();
@@ -562,6 +596,10 @@ export function montarAplicacion(raiz) {
         },
         alVolverInicio: () => irAVista('MENU_PRINCIPAL'),
       });
+    } else if (vista === 'LICENCIA') {
+      salida = VistaLicencia({
+        alVolver: () => irAVista(vistaAnterior === 'LICENCIA' ? 'MENU_PRINCIPAL' : vistaAnterior),
+      });
     }
 
     if (salida && 'el' in salida) {
@@ -575,5 +613,6 @@ export function montarAplicacion(raiz) {
   }
 
   renderBarra();
+  renderPie();
   renderVista();
 }

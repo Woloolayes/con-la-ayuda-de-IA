@@ -1,182 +1,416 @@
-// Motor de piano acústico sintetizado mediante Web Audio API
+/*
+ * EntrenaLector.es — Entrenamiento visual y lectura rápida
+ * Copyright (C) 2026 EntrenaLector (entrenalector@gmail.com)
+ *
+ * Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo
+ * los términos de la Licencia Pública General de Affero de GNU (AGPLv3)
+ * publicada por la Free Software Foundation, ya sea la versión 3 de la
+ * Licencia o (a tu elección) cualquier versión posterior.
+ *
+ * Deberías haber recibido una copia de la Licencia Pública General de Affero
+ * de GNU junto con este programa. En caso contrario, consulta
+ * <https://www.gnu.org/licenses/agpl-3.0.html>.
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+// Motor de audio basado en Tone.js (CDN) con muestras de Salamander Grand Piano
 import { estaSilenciado } from '../../utils/sonido.js';
-import { frecuenciaDesdeMidi } from './teoriaMusical.js';
+import { construirNotaDesdeGrado } from './teoriaMusical.js';
 
-let contextoPiano = null;
-let nodosActivos = new Set();
-let timersReproduccion = [];
+const SALAMANDER_BASE = 'https://tonejs.github.io/audio/salamander/';
+const MAPA_SALAMANDER = {
+  C2: 'C2.mp3',
+  'D#2': 'Ds2.mp3',
+  'F#2': 'Fs2.mp3',
+  A2: 'A2.mp3',
+  C3: 'C3.mp3',
+  'D#3': 'Ds3.mp3',
+  'F#3': 'Fs3.mp3',
+  A3: 'A3.mp3',
+  C4: 'C4.mp3',
+  'D#4': 'Ds4.mp3',
+  'F#4': 'Fs4.mp3',
+  A4: 'A4.mp3',
+  C5: 'C5.mp3',
+  'D#5': 'Ds5.mp3',
+  'F#5': 'Fs5.mp3',
+  A5: 'A5.mp3',
+  C6: 'C6.mp3',
+};
 
-function obtenerContexto() {
-  if (typeof window === 'undefined') return null;
-  if (!contextoPiano) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    contextoPiano = new AudioCtx();
+let inicializado = false;
+let cargandoMuestras = false;
+let muestrasListas = false;
+let errorMuestras = false;
+
+let canalVoz1 = null;
+let canalVoz2 = null;
+let samplerVoz1 = null;
+let samplerVoz2 = null;
+let polyRespaldo1 = null;
+let polyRespaldo2 = null;
+let claquetaSynth = null;
+
+let estadoVoces = { voz1: true, voz2: true };
+let timersActivos = [];
+let observadoresEstado = new Set();
+
+function notificarEstado() {
+  const estado = muestrasListas ? 'listo' : errorMuestras ? 'respaldo' : cargandoMuestras ? 'cargando' : 'pendiente';
+  for (const cb of observadoresEstado) {
+    try {
+      cb(estado);
+    } catch {
+      // ignorar
+    }
   }
-  if (contextoPiano.state === 'suspended') {
-    contextoPiano.resume();
+}
+
+export function suscribirEstadoAudio(cb) {
+  observadoresEstado.add(cb);
+  cb(muestrasListas ? 'listo' : errorMuestras ? 'respaldo' : cargandoMuestras ? 'cargando' : 'pendiente');
+  return () => observadoresEstado.delete(cb);
+}
+
+function midiANombreTone(midi) {
+  const Tone = window.Tone;
+  if (Tone?.Frequency) {
+    return Tone.Frequency(midi, 'midi').toNote();
   }
-  return contextoPiano;
+  const nombres = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const oct = Math.floor(midi / 12) - 1;
+  return `${nombres[((midi % 12) + 12) % 12]}${oct}`;
+}
+
+export async function asegurarAudioListo() {
+  const Tone = window.Tone;
+  if (!Tone) return false;
+
+  if (Tone.context?.state !== 'running') {
+    try {
+      await Tone.start();
+    } catch {
+      // continuar
+    }
+  }
+
+  if (!inicializado) {
+    inicializado = true;
+    cargandoMuestras = true;
+    notificarEstado();
+
+    // Canales separados por registro/timbre para distinguir ambas voces con claridad
+    const eqVoz1 = new Tone.EQ3({ low: -1.5, mid: 0.5, high: 2.0 });
+    const eqVoz2 = new Tone.EQ3({ low: 2.2, mid: 0.5, high: -2.0 });
+
+    canalVoz1 = new Tone.PanVol(0.14, 0).toDestination();
+    canalVoz2 = new Tone.PanVol(-0.14, -1.5).toDestination();
+
+    eqVoz1.connect(canalVoz1);
+    eqVoz2.connect(canalVoz2);
+
+    canalVoz1.mute = !estadoVoces.voz1;
+    canalVoz2.mute = !estadoVoces.voz2;
+
+    // Respaldo inmediato mientras se cargan los MP3 de Salamander
+    polyRespaldo1 = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.01, decay: 0.35, sustain: 0.25, release: 0.5 },
+    }).connect(eqVoz1);
+
+    polyRespaldo2 = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.012, decay: 0.4, sustain: 0.28, release: 0.55 },
+    }).connect(eqVoz2);
+
+    claquetaSynth = new Tone.Synth({
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.04 },
+    }).toDestination();
+
+    let pendientes = 2;
+    const marcarCargado = () => {
+      pendientes -= 1;
+      if (pendientes <= 0) {
+        cargandoMuestras = false;
+        muestrasListas = true;
+        notificarEstado();
+      }
+    };
+
+    try {
+      samplerVoz1 = new Tone.Sampler({
+        urls: MAPA_SALAMANDER,
+        baseUrl: SALAMANDER_BASE,
+        release: 0.85,
+        onload: marcarCargado,
+        onerror: () => {
+          cargandoMuestras = false;
+          errorMuestras = true;
+          notificarEstado();
+        },
+      }).connect(eqVoz1);
+
+      samplerVoz2 = new Tone.Sampler({
+        urls: MAPA_SALAMANDER,
+        baseUrl: SALAMANDER_BASE,
+        release: 0.95,
+        onload: marcarCargado,
+        onerror: () => {
+          cargandoMuestras = false;
+          errorMuestras = true;
+          notificarEstado();
+        },
+      }).connect(eqVoz2);
+    } catch {
+      cargandoMuestras = false;
+      errorMuestras = true;
+      notificarEstado();
+    }
+  }
+
+  return true;
+}
+
+export function configurarVocesActivas({ voz1 = true, voz2 = true }) {
+  estadoVoces = { voz1: Boolean(voz1), voz2: Boolean(voz2) };
+  if (canalVoz1) canalVoz1.mute = !estadoVoces.voz1;
+  if (canalVoz2) canalVoz2.mute = !estadoVoces.voz2;
 }
 
 export function detenerReproduccionPiano() {
-  for (const id of timersReproduccion) {
+  for (const id of timersActivos) {
     window.clearTimeout(id);
   }
-  timersReproduccion = [];
+  timersActivos = [];
 
-  const ctx = contextoPiano;
-  if (!ctx) {
-    nodosActivos.clear();
-    return;
+  try {
+    samplerVoz1?.releaseAll?.();
+    samplerVoz2?.releaseAll?.();
+    polyRespaldo1?.releaseAll?.();
+    polyRespaldo2?.releaseAll?.();
+  } catch {
+    // ignorar
   }
+}
 
-  const ahora = ctx.currentTime;
-  for (const entrada of nodosActivos) {
-    try {
-      entrada.master.gain.cancelScheduledValues(ahora);
-      entrada.master.gain.setTargetAtTime(0.0001, ahora, 0.025);
-      entrada.oscs.forEach((o) => o.stop(ahora + 0.08));
-    } catch {
-      // ignorar si ya terminó
-    }
+function dispararNota(midi, duracionSeg, momentoTone, voz = 1, velocidad = 0.82) {
+  const Tone = window.Tone;
+  if (!Tone || estaSilenciado()) return;
+
+  const notaTone = midiANombreTone(midi);
+  const sampler = voz === 2 ? samplerVoz2 : samplerVoz1;
+  const respaldo = voz === 2 ? polyRespaldo2 : polyRespaldo1;
+
+  if (muestrasListas && sampler) {
+    sampler.triggerAttackRelease(notaTone, Math.max(0.18, duracionSeg), momentoTone, velocidad);
+  } else if (respaldo) {
+    respaldo.triggerAttackRelease(notaTone, Math.max(0.18, duracionSeg), momentoTone, velocidad * 0.72);
   }
-  nodosActivos.clear();
 }
 
-export function sonarNotaPiano(midi, duracionSeg = 0.65, retrasoSeg = 0, volumen = 0.24) {
+export async function sonarNotaPiano(midi, duracionSeg = 0.65, voz = 1) {
   if (estaSilenciado()) return;
-  const ctx = obtenerContexto();
-  if (!ctx) return;
-
-  const inicio = ctx.currentTime + Math.max(0, retrasoSeg);
-  const freq = frecuenciaDesdeMidi(midi);
-
-  const master = ctx.createGain();
-  const filtro = ctx.createBiquadFilter();
-  filtro.type = 'lowpass';
-  filtro.frequency.setValueAtTime(Math.min(4800, freq * 6.5), inicio);
-  filtro.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 2.1), inicio + duracionSeg);
-
-  // Envolvente percusiva tipo piano eléctrico / acústico suave
-  master.gain.setValueAtTime(0.0001, inicio);
-  master.gain.linearRampToValueAtTime(volumen, inicio + 0.012);
-  master.gain.exponentialRampToValueAtTime(volumen * 0.48, inicio + Math.min(0.18, duracionSeg * 0.35));
-  master.gain.exponentialRampToValueAtTime(0.0001, inicio + duracionSeg);
-
-  const osc1 = ctx.createOscillator();
-  const g1 = ctx.createGain();
-  osc1.type = 'triangle';
-  osc1.frequency.setValueAtTime(freq, inicio);
-  g1.gain.value = 0.72;
-
-  const osc2 = ctx.createOscillator();
-  const g2 = ctx.createGain();
-  osc2.type = 'sine';
-  osc2.frequency.setValueAtTime(freq * 2, inicio);
-  g2.gain.value = 0.22;
-
-  const osc3 = ctx.createOscillator();
-  const g3 = ctx.createGain();
-  osc3.type = 'sine';
-  osc3.frequency.setValueAtTime(freq * 3, inicio);
-  g3.gain.value = 0.07;
-
-  osc1.connect(g1);
-  osc2.connect(g2);
-  osc3.connect(g3);
-  g1.connect(filtro);
-  g2.connect(filtro);
-  g3.connect(filtro);
-  filtro.connect(master);
-  master.connect(ctx.destination);
-
-  const registro = { master, oscs: [osc1, osc2, osc3] };
-  nodosActivos.add(registro);
-
-  const fin = inicio + duracionSeg + 0.05;
-  osc1.start(inicio);
-  osc2.start(inicio);
-  osc3.start(inicio);
-  osc1.stop(fin);
-  osc2.stop(fin);
-  osc3.stop(fin);
-
-  osc1.onended = () => {
-    nodosActivos.delete(registro);
-  };
+  const ok = await asegurarAudioListo();
+  if (!ok) return;
+  const Tone = window.Tone;
+  dispararNota(midi, duracionSeg, Tone.now() + 0.02, voz, 0.85);
 }
 
-export function sonarAcordeReferencia(acordeMidis = [60, 64, 67, 72], tonicaMidi = 60) {
-  if (estaSilenciado()) return;
+// Paso 1: Tónica arpegiada, grados principales de entonación y nota(s) de partida
+export async function reproducirTonicaYEntonacion(dictado, bpm = 72, { alPaso, alTerminar } = {}) {
   detenerReproduccionPiano();
-
-  // Arpegio rápido + acorde tónico + nota de referencia final
-  acordeMidis.forEach((m, idx) => {
-    sonarNotaPiano(m, 0.9, idx * 0.09, 0.16);
-  });
-  sonarNotaPiano(tonicaMidi, 0.95, acordeMidis.length * 0.09 + 0.35, 0.25);
-}
-
-export function sonarClicMetronomo(acento = false, retrasoSeg = 0) {
-  if (estaSilenciado()) return;
-  const ctx = obtenerContexto();
-  if (!ctx) return;
-
-  const inicio = ctx.currentTime + Math.max(0, retrasoSeg);
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(acento ? 1150 : 820, inicio);
-  gain.gain.setValueAtTime(0.0001, inicio);
-  gain.gain.linearRampToValueAtTime(acento ? 0.14 : 0.08, inicio + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.0001, inicio + 0.055);
-
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(inicio);
-  osc.stop(inicio + 0.07);
-}
-
-export function reproducirSecuencia(
-  notas,
-  bpm = 76,
-  { factorVelocidad = 1, pulsoPrevio = false, alPaso, alTerminar } = {},
-) {
-  detenerReproduccionPiano();
-  if (!notas || notas.length === 0) {
+  if (estaSilenciado()) {
     if (alTerminar) alTerminar();
     return;
   }
 
-  const segPorTiempo = 60 / Math.max(30, bpm * factorVelocidad);
-  let cursorSeg = 0;
-
-  if (pulsoPrevio) {
-    for (let b = 0; b < 4; b++) {
-      sonarClicMetronomo(b === 0, cursorSeg + b * segPorTiempo);
-    }
-    cursorSeg += 4 * segPorTiempo;
+  const ok = await asegurarAudioListo();
+  if (!ok) {
+    if (alTerminar) alTerminar();
+    return;
   }
 
-  notas.forEach((nota, idx) => {
-    const durSeg = Math.max(0.18, (nota.tiempos || 1) * segPorTiempo);
-    const inicioMs = Math.round(cursorSeg * 1000);
+  const Tone = window.Tone;
+  const ahora = Tone.now() + 0.06;
+  const { tonalidad, compases, dosVoces } = dictado;
+  const octBase = 4;
 
-    sonarNotaPiano(nota.midi, Math.max(0.28, durSeg * 0.94), cursorSeg, 0.25);
+  // 1. Arpegio de tónica (I - III - V - VIII) y acorde conjunto
+  const arpegio = [0, 2, 4, 7].map((g) => construirNotaDesdeGrado(tonalidad, g, octBase));
+  const pasoArpSeg = 0.28;
 
-    const tPaso = window.setTimeout(() => {
-      if (alPaso) alPaso(idx, nota);
-    }, inicioMs);
-    timersReproduccion.push(tPaso);
-
-    cursorSeg += durSeg;
+  if (alPaso) alPaso('Arpegio y acorde de tónica');
+  arpegio.forEach((n, idx) => {
+    dispararNota(n.midi, 0.9, ahora + idx * pasoArpSeg, 1, 0.78);
   });
 
-  const tFin = window.setTimeout(() => {
-    if (alPaso) alPaso(-1, null);
+  // Acorde pleno
+  const tAcorde = ahora + arpegio.length * pasoArpSeg + 0.12;
+  arpegio.forEach((n) => {
+    dispararNota(n.midi, 1.0, tAcorde, 1, 0.65);
+  });
+  if (dosVoces) {
+    const bajoTonica = construirNotaDesdeGrado(tonalidad, 0, 3);
+    dispararNota(bajoTonica.midi, 1.0, tAcorde, 2, 0.75);
+  }
+
+  // 2. Breve ejercicio de entonación de grados principales:
+  // Mayor: I - III - V - IV - II - V - I | Menor: I - III - V - IV - II - #VII - I
+  const gradosEntonacion =
+    tonalidad.modo === 'menor'
+      ? [
+          { g: 0, alt: 0 },
+          { g: 2, alt: 0 },
+          { g: 4, alt: 0 },
+          { g: 3, alt: 0 },
+          { g: 1, alt: 0 },
+          { g: 6, alt: 1 },
+          { g: 7, alt: 0 },
+        ]
+      : [
+          { g: 0, alt: 0 },
+          { g: 2, alt: 0 },
+          { g: 4, alt: 0 },
+          { g: 3, alt: 0 },
+          { g: 1, alt: 0 },
+          { g: 4, alt: 0 },
+          { g: 0, alt: 0 },
+        ];
+
+  const inicioEntonacion = tAcorde + 1.25;
+  const segGrado = Math.max(0.38, Math.min(0.6, 42 / Math.max(50, bpm)));
+
+  const tEntMs = Math.round((inicioEntonacion - ahora) * 1000);
+  timersActivos.push(
+    window.setTimeout(() => {
+      if (alPaso) alPaso('Entonación de grados principales de la tonalidad');
+    }, tEntMs),
+  );
+
+  gradosEntonacion.forEach((item, idx) => {
+    const nota = construirNotaDesdeGrado(tonalidad, item.g, octBase, item.alt);
+    dispararNota(nota.midi, segGrado * 0.9, inicioEntonacion + idx * segGrado, 1, 0.8);
+  });
+
+  // 3. Nota(s) de partida del dictado
+  const inicioPartida = inicioEntonacion + gradosEntonacion.length * segGrado + 0.45;
+  const primeraV1 = compases[0]?.notasVoz1?.[0];
+  const primeraV2 = dosVoces ? compases[0]?.notasVoz2?.[0] : null;
+
+  const tPartidaMs = Math.round((inicioPartida - ahora) * 1000);
+  timersActivos.push(
+    window.setTimeout(() => {
+      if (alPaso) {
+        const desc = primeraV2
+          ? `Notas de partida: ${primeraV1?.nombreLegible || ''} (Sol) y ${primeraV2.nombreLegible} (Fa)`
+          : `Nota de partida: ${primeraV1?.nombreLegible || ''}`;
+        alPaso(desc);
+      }
+    }, tPartidaMs),
+  );
+
+  if (primeraV1) {
+    dispararNota(primeraV1.midi, 1.35, inicioPartida, 1, 0.9);
+  }
+  if (primeraV2) {
+    dispararNota(primeraV2.midi, 1.35, inicioPartida, 2, 0.85);
+  }
+
+  const durTotalMs = Math.round((inicioPartida - ahora + 1.55) * 1000);
+  timersActivos.push(
+    window.setTimeout(() => {
+      if (alTerminar) alTerminar();
+    }, durTotalMs),
+  );
+}
+
+// Paso 2: Reproducción de segmento (completo, fragmento A/B/C/D o comprobación final)
+export async function reproducirSegmento(segmento, bpm = 72, { alPaso, alTerminar } = {}) {
+  detenerReproduccionPiano();
+  if (!segmento || segmento.eventos.length === 0 || estaSilenciado()) {
     if (alTerminar) alTerminar();
-  }, Math.round(cursorSeg * 1000) + 80);
-  timersReproduccion.push(tFin);
+    return;
+  }
+
+  const ok = await asegurarAudioListo();
+  if (!ok) {
+    if (alTerminar) alTerminar();
+    return;
+  }
+
+  const Tone = window.Tone;
+  const compasInfo = segmento.compasInfo;
+  // En 6/8 el pulso BPM corresponde a la negra con puntillo (1.5 negras)
+  const segPorNegra = (60 / Math.max(40, bpm)) / compasInfo.negrasPorPulso;
+
+  const ahora = Tone.now() + 0.06;
+  let offsetSeg = 0;
+
+  // Compás previo de claqueta/metrónomo al tempo elegido
+  if (segmento.conClaquetaPrevio) {
+    const segPorPulso = compasInfo.negrasPorPulso * segPorNegra;
+    for (let p = 0; p < compasInfo.pulsosPorCompas; p++) {
+      const tClic = ahora + p * segPorPulso;
+      if (claquetaSynth) {
+        claquetaSynth.triggerAttackRelease(p === 0 ? 'G5' : 'C5', 0.045, tClic, p === 0 ? 0.55 : 0.35);
+      }
+      const ms = Math.round((tClic - ahora) * 1000);
+      timersActivos.push(
+        window.setTimeout(() => {
+          if (alPaso) {
+            alPaso({
+              tipo: 'claqueta',
+              pulso: p + 1,
+              totalPulsos: compasInfo.pulsosPorCompas,
+            });
+          }
+        }, ms),
+      );
+    }
+    offsetSeg += compasInfo.pulsosPorCompas * segPorPulso;
+  }
+
+  // Programar notas de ambas voces (con ligero realce expresivo en tiempo fuerte)
+  const iniciosUnicos = new Map();
+  for (const ev of segmento.eventos) {
+    const tNota = ahora + offsetSeg + ev.inicioEnNegras * segPorNegra;
+    const durSeg = Math.max(0.18, ev.duracionEnNegras * segPorNegra * 0.96);
+    const vel = ev.voz === 1 ? 0.86 : 0.78;
+    dispararNota(ev.midi, durSeg, tNota, ev.voz, vel);
+
+    const claveTiempo = ev.inicioEnNegras.toFixed(3);
+    if (!iniciosUnicos.has(claveTiempo)) {
+      iniciosUnicos.set(claveTiempo, {
+        tMs: Math.round((tNota - ahora) * 1000),
+        compasIdx: ev.compasIdx,
+        inicioEnCompas: ev.inicioEnCompas ?? 0,
+        esEnlace: Boolean(ev.esEnlace),
+      });
+    }
+  }
+
+  for (const marca of iniciosUnicos.values()) {
+    timersActivos.push(
+      window.setTimeout(() => {
+        if (alPaso) {
+          alPaso({
+            tipo: 'nota',
+            compasIdx: marca.compasIdx,
+            inicioEnCompas: marca.inicioEnCompas,
+            esEnlace: marca.esEnlace,
+          });
+        }
+      }, marca.tMs),
+    );
+  }
+
+  const finMs = Math.round((offsetSeg + segmento.duracionTotalNegras * segPorNegra) * 1000) + 120;
+  timersActivos.push(
+    window.setTimeout(() => {
+      if (alPaso) alPaso({ tipo: 'fin' });
+      if (alTerminar) alTerminar();
+    }, finMs),
+  );
 }
