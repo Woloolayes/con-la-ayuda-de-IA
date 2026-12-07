@@ -38,6 +38,25 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          const rootLicense = path.resolve(__dirname, 'LICENSE');
+          if (fs.existsSync(distDir) && fs.existsSync(rootLicense)) {
+            fs.copyFileSync(rootLicense, path.resolve(distDir, 'LICENSE'));
+          }
+        },
+      },
+      {
+        name: 'serve-root-license',
+        configureServer(server) {
+          server.middlewares.use('/LICENSE', (_req, res, next) => {
+            const licensePath = path.resolve(__dirname, 'LICENSE');
+            if (fs.existsSync(licensePath)) {
+              res.statusCode = 200;
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end(fs.readFileSync(licensePath, 'utf8'));
+              return;
+            }
+            next();
+          });
         },
       },
     ],

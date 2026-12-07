@@ -14,12 +14,37 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import textoLicencia from '../../LICENSE?raw';
 import { h } from '../utils/dom.js';
 import { icono } from '../utils/iconos.js';
 import { CORREO_SUGERENCIAS } from './PiePagina.js';
 
 export function VistaLicencia({ alVolver }) {
+  const preLicencia = h(
+    'pre',
+    { className: 'license-pre' },
+    'Cargando texto íntegro de GNU AGPLv3 desde ./LICENSE...',
+  );
+
+  if (typeof fetch === 'function') {
+    fetch('./LICENSE')
+      .then((res) => {
+        if (!res.ok) throw new Error('No disponible');
+        return res.text();
+      })
+      .then((texto) => {
+        if (!texto || !texto.includes('GNU AFFERO GENERAL PUBLIC LICENSE')) {
+          throw new Error('Formato inesperado');
+        }
+        preLicencia.textContent = texto;
+      })
+      .catch(() => {
+        preLicencia.textContent =
+          'GNU AFFERO GENERAL PUBLIC LICENSE — Version 3, 19 November 2007\n\n' +
+          'Consulta el archivo LICENSE incluido en la raíz del repositorio o el texto oficial completo en:\n' +
+          'https://www.gnu.org/licenses/agpl-3.0.txt';
+      });
+  }
+
   const textoBoton = h('span', null, 'Copiar correo');
   const botonCopiar = h(
     'button',
@@ -145,7 +170,7 @@ export function VistaLicencia({ alVolver }) {
           'gnu.org/licenses/agpl-3.0.html',
         ),
       ),
-      h('pre', { className: 'license-pre' }, textoLicencia),
+      preLicencia,
     ),
   );
 }
