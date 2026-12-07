@@ -1002,25 +1002,13 @@ export function construirSegmentoReproduccion(dictado, tipoSegmento = 'completo'
   };
 }
 
-// Crea la ficha vacía del alumno con SOLO la primera nota (o acorde inicial a 2 voces) de referencia
+// Crea la ficha vacía del alumno sin notas iniciales ni pistas
 export function crearFichaVaciaAlumno(dictado) {
-  return dictado.compases.map((comp, idx) => {
-    if (idx === 0) {
-      return {
-        indice: 0,
-        notasVoz1: comp.notasVoz1[0] ? [{ ...comp.notasVoz1[0], bloqueada: true }] : [],
-        notasVoz2:
-          dictado.dosVoces && comp.notasVoz2[0]
-            ? [{ ...comp.notasVoz2[0], bloqueada: true }]
-            : [],
-      };
-    }
-    return {
-      indice: idx,
-      notasVoz1: [],
-      notasVoz2: [],
-    };
-  });
+  return dictado.compases.map((_comp, idx) => ({
+    indice: idx,
+    notasVoz1: [],
+    notasVoz2: [],
+  }));
 }
 
 // Evalúa la ficha interactiva del alumno compás a compás y voz a voz

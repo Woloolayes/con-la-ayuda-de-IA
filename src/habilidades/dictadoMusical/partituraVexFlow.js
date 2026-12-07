@@ -135,7 +135,7 @@ export function renderizarPartituraVexFlow(
       'aria-label',
       modoVista === 'solucion'
         ? 'Partitura solución del dictado musical'
-        : 'Ficha de alumno en blanco con compás y referencia inicial',
+        : 'Ficha de alumno en blanco con armadura y compás',
     );
   }
 

@@ -219,7 +219,7 @@ export async function sonarNotaPiano(midi, duracionSeg = 0.65, voz = 1) {
   dispararNota(midi, duracionSeg, Tone.now() + 0.02, voz, 0.85);
 }
 
-// Paso 1: Tónica arpegiada, grados principales de entonación y nota(s) de partida
+// Paso 1: Tónica arpegiada y grados principales de entonación (sin pistas de notas iniciales)
 export async function reproducirTonicaYEntonacion(dictado, bpm = 72, { alPaso, alTerminar } = {}) {
   detenerReproduccionPiano();
   if (estaSilenciado()) {
@@ -235,7 +235,7 @@ export async function reproducirTonicaYEntonacion(dictado, bpm = 72, { alPaso, a
 
   const Tone = window.Tone;
   const ahora = Tone.now() + 0.06;
-  const { tonalidad, compases, dosVoces } = dictado;
+  const { tonalidad, dosVoces } = dictado;
   const octBase = 4;
 
   // 1. Arpegio de tónica (I - III - V - VIII) y acorde conjunto
@@ -292,34 +292,19 @@ export async function reproducirTonicaYEntonacion(dictado, bpm = 72, { alPaso, a
 
   gradosEntonacion.forEach((item, idx) => {
     const nota = construirNotaDesdeGrado(tonalidad, item.g, octBase, item.alt);
-    dispararNota(nota.midi, segGrado * 0.9, inicioEntonacion + idx * segGrado, 1, 0.8);
+    const esUltima = idx === gradosEntonacion.length - 1;
+    dispararNota(
+      nota.midi,
+      esUltima ? segGrado * 1.45 : segGrado * 0.9,
+      inicioEntonacion + idx * segGrado,
+      1,
+      0.8,
+    );
   });
 
-  // 3. Nota(s) de partida del dictado
-  const inicioPartida = inicioEntonacion + gradosEntonacion.length * segGrado + 0.45;
-  const primeraV1 = compases[0]?.notasVoz1?.[0];
-  const primeraV2 = dosVoces ? compases[0]?.notasVoz2?.[0] : null;
-
-  const tPartidaMs = Math.round((inicioPartida - ahora) * 1000);
-  timersActivos.push(
-    window.setTimeout(() => {
-      if (alPaso) {
-        const desc = primeraV2
-          ? `Notas de partida: ${primeraV1?.nombreLegible || ''} (Sol) y ${primeraV2.nombreLegible} (Fa)`
-          : `Nota de partida: ${primeraV1?.nombreLegible || ''}`;
-        alPaso(desc);
-      }
-    }, tPartidaMs),
+  const durTotalMs = Math.round(
+    (inicioEntonacion - ahora + gradosEntonacion.length * segGrado + 0.55) * 1000,
   );
-
-  if (primeraV1) {
-    dispararNota(primeraV1.midi, 1.35, inicioPartida, 1, 0.9);
-  }
-  if (primeraV2) {
-    dispararNota(primeraV2.midi, 1.35, inicioPartida, 2, 0.85);
-  }
-
-  const durTotalMs = Math.round((inicioPartida - ahora + 1.55) * 1000);
   timersActivos.push(
     window.setTimeout(() => {
       if (alTerminar) alTerminar();

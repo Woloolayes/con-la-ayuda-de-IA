@@ -662,7 +662,7 @@ export function DictadoMusicalApp({
       h(
         'div',
         { className: 'flex-row', style: { flexWrap: 'wrap', gap: '0.5rem' } },
-        fichaAlumno.some((c) => c.notasVoz1.length > 1 || c.notasVoz2.length > 1)
+        fichaAlumno.some((c) => c.notasVoz1.length > 0 || c.notasVoz2.length > 0)
           ? h(
               'button',
               {
@@ -697,7 +697,7 @@ export function DictadoMusicalApp({
           ? h(
               'p',
               { className: 'text-xs-muted', style: { padding: '0.25rem 0' } },
-              'Modo papel pautado: solo se muestran armadura, compás, compases vacíos y referencia inicial. Pulsa "Solución completa" al terminar para corregir tu cuaderno, o activa el editor interactivo.',
+              'Modo papel pautado: solo se muestran la armadura, el compás y los compases en blanco, sin pistas iniciales. Pulsa "Solución completa" al terminar para corregir tu cuaderno, o activa el editor interactivo.',
             )
           : h(
               'p',
@@ -851,7 +851,6 @@ export function DictadoMusicalApp({
 
   const manejarClickNota = ({ compasIdx, voz, notaIdx, nota }) => {
     if (modoVista === 'ficha' && editorActivo && herramientaBorrar && !evaluacion) {
-      if (nota.bloqueada) return; // Proteger la 1ª nota de referencia
       const comp = fichaAlumno[compasIdx];
       if (!comp) return;
       const lista = voz === 2 ? comp.notasVoz2 : comp.notasVoz1;
