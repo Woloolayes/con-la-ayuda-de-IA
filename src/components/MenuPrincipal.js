@@ -126,7 +126,7 @@ export function MenuPrincipal({
           h(
             'p',
             { className: 'text-sm-muted' },
-            'Elige entre Búsqueda, Seguimiento, Comparación, Campo Visual, Flash, Flash Traidor, Visión periférica o Visión Periférica 2 para entrenar con tus propios controles o disputar una competición de 1 o más jugadores.',
+            'Elige entre Búsqueda, Seguimiento, Comparación, Comparación Traicionera, Campo Visual, Flash, Flash Traidor, Visión periférica o Visión Periférica 2 para entrenar con tus propios controles o disputar una competición de 1 o más jugadores.',
           ),
         ),
         h(
@@ -156,7 +156,7 @@ export function MenuPrincipal({
           h(
             'p',
             { className: 'text-sm-muted' },
-            'Surtido completo con una prueba competitiva de cada modalidad (Búsqueda, Seguimiento, Comparación, Campo Visual, Flash, Flash Traidor, Visión periférica y Visión Periférica 2) para uno o varios jugadores.',
+            'Surtido completo con una prueba competitiva de cada modalidad (Búsqueda, Seguimiento, Comparación, Comparación Traicionera, Campo Visual, Flash, Flash Traidor, Visión periférica y Visión Periférica 2) para uno o varios jugadores.',
           ),
         ),
         h(

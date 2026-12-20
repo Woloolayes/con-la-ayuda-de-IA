@@ -23,6 +23,7 @@ const ICONOS = {
   busqueda: 'Grid3X3',
   seguimiento: 'ScanLine',
   comparacion: 'Eye',
+  comparacion_traicionera: 'Shuffle',
   campo_visual: 'Focus',
   flash: 'Zap',
   flash_traidor: 'Crosshair',
@@ -81,7 +82,7 @@ export function MenuCategorias({
             h(
               'div',
               { className: 'flex-between' },
-              h('span', { className: 'kicker' }, `0${index + 1}. ${cat.etiqueta}`),
+              h('span', { className: 'kicker' }, `${String(index + 1).padStart(2, '0')}. ${cat.etiqueta}`),
               h('div', { className: 'icon-badge' }, icono(nombreIcono, 20)),
             ),
             h(

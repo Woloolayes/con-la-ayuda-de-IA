@@ -20,12 +20,20 @@ import { formaantiobjetivo, formaobjetivo, turnosmuestra } from '../../utils/dur
 import { icono } from '../../utils/iconos.js';
 import { sonarAcierto, sonarFallo, sonarSepaso, sonarTerminado } from '../../utils/sonido.js';
 
-export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerminar }) {
+export function ComparacionJuego({
+  config,
+  modo,
+  nivelOlimpiada,
+  esTraicionera = false,
+  alSalir,
+  alTerminar,
+}) {
   const anchoBloque = config.tamanofijacion;
   const espacioIntermedioPx = Math.max(
     8,
     Math.round(config.separacionmuestras * config.separletras * 0.5),
   );
+  const tituloJuego = esTraicionera ? 'Comparación Traicionera' : 'Comparación';
 
   let iniciado = false;
   const objInicial = formaobjetivo(config.tamanofijacion);
@@ -43,9 +51,24 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
   let terminado = false;
   let intervalo = null;
   let avisoTimer = null;
+  let rafId = null;
 
   const spanCuenta = h('span', { style: { fontWeight: '700' } }, `0/${config.fijacionesportest}`);
   const spanAviso = h('span', { className: 'status-badge', style: { display: 'none' } });
+  const divisorCentral = esTraicionera
+    ? h('div', {
+        'aria-hidden': 'true',
+        style: {
+          position: 'absolute',
+          left: '50%',
+          top: '18px',
+          bottom: '18px',
+          width: '0',
+          borderLeft: '1px dashed #d6d3d1',
+          pointerEvents: 'none',
+        },
+      })
+    : null;
   const contenedorBloques = h('div', {
     className: 'flex-row font-mono-tabular',
     style: { justifyContent: 'center', fontWeight: '700', color: '#1c1917', gap: `${espacioIntermedioPx}px` },
@@ -54,9 +77,14 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
     'section',
     {
       className: 'paper-board game-board',
-      style: { minHeight: '400px', padding: '1.5rem', cursor: 'pointer' },
+      style: {
+        minHeight: '420px',
+        padding: '1.5rem',
+        overflow: esTraicionera ? 'hidden' : 'auto',
+        cursor: 'pointer',
+      },
     },
-    contenedorBloques,
+    ...(esTraicionera ? [divisorCentral] : [contenedorBloques]),
   );
   const footerWrap = h('div', { className: 'flex-between' });
 
@@ -89,7 +117,57 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
     );
 
   const pintarMuestras = (izq, der) => {
-    reemplazarContenido(contenedorBloques, crearBloque(izq), crearBloque(der));
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
+    if (!esTraicionera) {
+      reemplazarContenido(contenedorBloques, crearBloque(izq), crearBloque(der));
+      return;
+    }
+
+    const bloqueIzq = crearBloque(izq);
+    const bloqueDer = crearBloque(der);
+    [bloqueIzq, bloqueDer].forEach((b) => {
+      b.classList.add('font-mono-tabular');
+      b.style.position = 'absolute';
+      b.style.fontWeight = '700';
+      b.style.color = '#1c1917';
+      b.style.visibility = 'hidden';
+    });
+
+    const rxIzq = Math.random();
+    const ryIzq = Math.random();
+    const rxDer = Math.random();
+    const ryDer = Math.random();
+
+    reemplazarContenido(boardSection, divisorCentral, bloqueIzq, bloqueDer);
+
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      const w = boardSection.clientWidth;
+      const hBoard = boardSection.clientHeight;
+      const mitad = w / 2;
+      const margenExt = 20;
+      const margenCentro = Math.max(12, Math.round(espacioIntermedioPx / 2));
+
+      const xIzqMin = margenExt;
+      const xIzqMax = Math.max(xIzqMin, mitad - margenCentro - bloqueIzq.offsetWidth);
+      const yIzqMax = Math.max(margenExt, hBoard - margenExt - bloqueIzq.offsetHeight);
+
+      const xDerMax = Math.max(mitad, w - margenExt - bloqueDer.offsetWidth);
+      const xDerMin = Math.min(mitad + margenCentro, xDerMax);
+      const yDerMax = Math.max(margenExt, hBoard - margenExt - bloqueDer.offsetHeight);
+
+      bloqueIzq.style.left = `${Math.round(xIzqMin + rxIzq * (xIzqMax - xIzqMin))}px`;
+      bloqueIzq.style.top = `${Math.round(margenExt + ryIzq * (yIzqMax - margenExt))}px`;
+      bloqueIzq.style.visibility = 'visible';
+
+      bloqueDer.style.left = `${Math.round(xDerMin + rxDer * (xDerMax - xDerMin))}px`;
+      bloqueDer.style.top = `${Math.round(margenExt + ryDer * (yDerMax - margenExt))}px`;
+      bloqueDer.style.visibility = 'visible';
+    });
   };
 
   pintarMuestras(objInicial, objInicial);
@@ -170,7 +248,9 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
         ? h(
             'p',
             { className: 'text-sm-muted' },
-            'Fija la vista en el centro entre ambos bloques. Pulsa cualquier tecla o el botón para iniciar.',
+            esTraicionera
+              ? 'Cada muestra aparecerá aleatoriamente dentro de su mitad de la pizarra. Pulsa cualquier tecla o el botón para iniciar.'
+              : 'Fija la vista en el centro entre ambos bloques. Pulsa cualquier tecla o el botón para iniciar.',
           )
         : h(
             'p',
@@ -182,7 +262,7 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
             'button',
             { type: 'button', className: 'btn btn-dark', onClick: manejarAccion },
             icono('Play', 16),
-            h('span', null, 'Comenzar comparación'),
+            h('span', null, esTraicionera ? 'Comenzar comparación traicionera' : 'Comenzar comparación'),
           )
         : h(
             'button',
@@ -243,7 +323,7 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
         h(
           'span',
           { style: { fontSize: '0.875rem', fontWeight: '600' } },
-          `Comparación · ${config.tamanofijacion} dígitos${
+          `${tituloJuego} · ${config.tamanofijacion} dígitos${
             modo === 'competicion' && nivelOlimpiada ? ` · ${nivelOlimpiada}` : ''
           }`,
         ),
@@ -265,6 +345,7 @@ export function ComparacionJuego({ config, modo, nivelOlimpiada, alSalir, alTerm
       destruirTeclado();
       if (intervalo !== null) window.clearInterval(intervalo);
       if (avisoTimer !== null) window.clearTimeout(avisoTimer);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     },
   };
 }

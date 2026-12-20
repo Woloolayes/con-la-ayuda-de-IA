@@ -26,6 +26,15 @@ export const HABILIDADES = [
     etiqueta: 'Entrenamiento auditivo',
     icono: 'Music',
   },
+  {
+    id: 'teclado_numerico',
+    titulo: 'Teclado Numérico',
+    subtitulo: 'Escritura numérica rápida al tacto',
+    descripcion:
+      'Entrenamiento progresivo en 5 niveles desde la fila base (4-5-6) hasta decimales y operadores, con guía visual de dedos, modo a ciegas y métricas de velocidad y precisión.',
+    etiqueta: 'Mecanografía táctil',
+    icono: 'Keyboard',
+  },
 ];
 
 export function obtenerHabilidad(habilidadId) {

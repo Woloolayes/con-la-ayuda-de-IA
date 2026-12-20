@@ -1419,4 +1419,330 @@ select {
   color: var(--amber-800);
 }
 
+/* Entrenamiento de Teclado Numérico al tacto */
+.numpad-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .numpad-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.85fr);
+  }
+}
+
+.numpad-stage {
+  background: var(--bg-white);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.9rem;
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.15rem;
+  min-height: 290px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.numpad-stage.is-active {
+  border-color: var(--amber-600);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
+}
+
+.numpad-stage.is-error {
+  border-color: var(--red-500);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+.numpad-stage.is-ok {
+  border-color: var(--emerald-500);
+}
+
+.numpad-metrics-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  width: 100%;
+}
+
+@media (min-width: 560px) {
+  .numpad-metrics-bar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.numpad-metric-box {
+  background: var(--stone-50);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.numpad-metric-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.numpad-metric-val {
+  font-family: var(--font-tabular);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--stone-900);
+}
+
+.numpad-target-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  font-family: var(--font-tabular);
+  font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  min-height: 4.1rem;
+  user-select: none;
+}
+
+.numpad-char {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0.78em;
+  padding: 0.1rem 0.18rem;
+  border-radius: 0.45rem;
+  color: var(--stone-400);
+  border-bottom: 3px solid transparent;
+  transition: color 0.1s ease, background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.numpad-char.is-done {
+  color: var(--emerald-800);
+  background: #ecfdf5;
+}
+
+.numpad-char.is-current {
+  color: var(--stone-900);
+  background: var(--amber-50);
+  border-bottom-color: var(--amber-600);
+}
+
+.numpad-char.is-wrong {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-bottom-color: var(--red-500);
+}
+
+.numpad-char.is-enter {
+  font-size: 0.42em;
+  font-weight: 700;
+  padding: 0.4rem 0.65rem;
+  letter-spacing: 0.02em;
+}
+
+.numpad-queue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+}
+
+.numpad-queue-item {
+  font-family: var(--font-tabular);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--stone-400);
+  background: var(--stone-50);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.45rem;
+  padding: 0.15rem 0.55rem;
+}
+
+.numpad-hint-line {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  text-align: center;
+  min-height: 1.35rem;
+}
+
+.numpad-keyboard-wrap {
+  background: var(--stone-50);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.9rem;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, 52px);
+  gap: 0.45rem;
+}
+
+.numpad-key {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border-stone-strong);
+  background: var(--bg-white);
+  color: var(--stone-900);
+  font-family: var(--font-tabular);
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 2px 0 rgba(28, 25, 23, 0.08);
+  transition: transform 0.06s ease, background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.numpad-key:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(28, 25, 23, 0.08);
+}
+
+.numpad-key.is-passive {
+  font-size: 0.72rem;
+  color: var(--text-soft);
+  background: var(--stone-100);
+  cursor: default;
+  box-shadow: none;
+}
+
+.numpad-key.is-base-row {
+  border-bottom-width: 2px;
+}
+
+/* Colores suaves por dedo cuando la guía está activa */
+.numpad-key.guide-indice {
+  background: #f0fdf4;
+  border-color: #a7f3d0;
+}
+
+.numpad-key.guide-corazon {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.numpad-key.guide-anular {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.numpad-key.guide-menique {
+  background: #fdf2f8;
+  border-color: #fbcfe8;
+}
+
+.numpad-key.guide-pulgar {
+  background: #f5f5f4;
+  border-color: #d6d3d1;
+}
+
+.numpad-key.is-expected {
+  background: var(--amber-600) !important;
+  border-color: var(--amber-800) !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 2px rgba(180, 83, 9, 0.25), 0 2px 0 var(--amber-800);
+}
+
+.numpad-key.is-flash-ok {
+  background: #10b981 !important;
+  border-color: #047857 !important;
+  color: #ffffff !important;
+}
+
+.numpad-key.is-flash-err {
+  background: #ef4444 !important;
+  border-color: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.numpad-bump {
+  position: absolute;
+  bottom: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.numpad-finger-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.numpad-finger-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.numpad-finger-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 99px;
+  border: 1px solid rgba(28, 25, 23, 0.15);
+}
+
+.numpad-finger-dot.dedo-indice {
+  background: #bbf7d0;
+}
+
+.numpad-finger-dot.dedo-corazon {
+  background: #fde68a;
+}
+
+.numpad-finger-dot.dedo-anular {
+  background: #bfdbfe;
+}
+
+.numpad-finger-dot.dedo-menique {
+  background: #fbcfe8;
+}
+
+.numpad-finger-dot.dedo-pulgar {
+  background: #d6d3d1;
+}
+
+.numpad-weak-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.numpad-weak-chip {
+  font-family: var(--font-tabular);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 0.45rem;
+  padding: 0.2rem 0.55rem;
+}
+
+
 

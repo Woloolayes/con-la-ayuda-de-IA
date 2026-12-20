@@ -48,6 +48,10 @@ export const CONFIG_DEFECTO_COMPARACION = {
   intervalorespuesta: 3,
 };
 
+export const CONFIG_DEFECTO_COMPARACION_TRAICIONERA = {
+  ...CONFIG_DEFECTO_COMPARACION,
+};
+
 export const CONFIG_DEFECTO_CAMPO_VISUAL = {
   estructura: 4,
   tamanoFuente: 34,
@@ -96,6 +100,7 @@ export function crearConfiguracionesPorDefecto() {
     busqueda: { ...CONFIG_DEFECTO_BUSQUEDA },
     seguimiento: { ...CONFIG_DEFECTO_SEGUIMIENTO },
     comparacion: { ...CONFIG_DEFECTO_COMPARACION },
+    comparacion_traicionera: { ...CONFIG_DEFECTO_COMPARACION_TRAICIONERA },
     campo_visual: { ...CONFIG_DEFECTO_CAMPO_VISUAL },
     flash: { ...CONFIG_DEFECTO_FLASH },
     flash_traidor: { ...CONFIG_DEFECTO_FLASH_TRAIDOR },
@@ -109,6 +114,7 @@ export function crearNivelesCompeticionPorDefecto() {
     busqueda: 3,
     seguimiento: 3,
     comparacion: 3,
+    comparacion_traicionera: 3,
     campo_visual: 3,
     flash: 3,
     flash_traidor: 3,
@@ -141,6 +147,14 @@ export const CATEGORIAS = [
     descripcion:
       'Compara dos bloques numéricos separados horizontalmente en cada fijación y detecta al instante cualquier diferencia.',
     etiqueta: 'Visión periférica',
+  },
+  {
+    id: 'comparacion_traicionera',
+    titulo: 'Comparación Traicionera',
+    subtitulo: 'Memoria posicional ocular entre dos mitades',
+    descripcion:
+      'Igual que Comparación, pero cada muestra aparece aleatoriamente en una posición de su mitad de la pizarra para entrenar la memoria posicional ocular.',
+    etiqueta: 'Memoria posicional',
   },
   {
     id: 'campo_visual',
@@ -429,6 +443,99 @@ export const NIVELES_DIFICULTAD = {
       nivel: 10,
       titulo: 'Nivel 10 · 5 dígitos · 1.65 fij/s',
       resumen: 'Separación 3 car. · 115 fijaciones · Tasa 25% · Margen 2',
+      config: {
+        separacionmuestras: 3, ancholetra: 42, separletras: 26,
+        fijacionesportest: 115, tamanofijacion: 5, fijacionesporsegundo: 1.65, proporcionmuestras: 25, intervalorespuesta: 2,
+      },
+    },
+  ],
+
+  comparacion_traicionera: [
+    {
+      nivel: 1,
+      titulo: 'Nivel 1 · 2 dígitos · 0.95 fij/s (aleatorio)',
+      resumen: 'Margen central 1 car. · 45 fijaciones · Tasa 18% · Margen 3',
+      config: {
+        separacionmuestras: 1, ancholetra: 64, separletras: 38,
+        fijacionesportest: 45, tamanofijacion: 2, fijacionesporsegundo: 0.95, proporcionmuestras: 18, intervalorespuesta: 3,
+      },
+    },
+    {
+      nivel: 2,
+      titulo: 'Nivel 2 · 2 dígitos · 1.00 fij/s (aleatorio)',
+      resumen: 'Margen central 1 car. · 50 fijaciones · Tasa 19% · Margen 3',
+      config: {
+        separacionmuestras: 1, ancholetra: 62, separletras: 36,
+        fijacionesportest: 50, tamanofijacion: 2, fijacionesporsegundo: 1.0, proporcionmuestras: 19, intervalorespuesta: 3,
+      },
+    },
+    {
+      nivel: 3,
+      titulo: 'Nivel 3 · 3 dígitos · 1.05 fij/s (aleatorio)',
+      resumen: 'Margen central 1 car. · 55 fijaciones · Tasa 20% · Margen 3',
+      config: {
+        separacionmuestras: 1, ancholetra: 58, separletras: 34,
+        fijacionesportest: 55, tamanofijacion: 3, fijacionesporsegundo: 1.05, proporcionmuestras: 20, intervalorespuesta: 3,
+      },
+    },
+    {
+      nivel: 4,
+      titulo: 'Nivel 4 · 3 dígitos · 1.12 fij/s (aleatorio)',
+      resumen: 'Margen central 1 car. · 65 fijaciones · Tasa 20% · Margen 3',
+      config: {
+        separacionmuestras: 1, ancholetra: 56, separletras: 33,
+        fijacionesportest: 65, tamanofijacion: 3, fijacionesporsegundo: 1.12, proporcionmuestras: 20, intervalorespuesta: 3,
+      },
+    },
+    {
+      nivel: 5,
+      titulo: 'Nivel 5 · 3 dígitos · 1.20 fij/s (aleatorio)',
+      resumen: 'Margen central 2 car. · 70 fijaciones · Tasa 20% · Margen 3',
+      config: {
+        separacionmuestras: 2, ancholetra: 54, separletras: 32,
+        fijacionesportest: 70, tamanofijacion: 3, fijacionesporsegundo: 1.2, proporcionmuestras: 20, intervalorespuesta: 3,
+      },
+    },
+    {
+      nivel: 6,
+      titulo: 'Nivel 6 · 3 dígitos · 1.28 fij/s (aleatorio)',
+      resumen: 'Margen central 2 car. · 80 fijaciones · Tasa 21% · Margen 2',
+      config: {
+        separacionmuestras: 2, ancholetra: 52, separletras: 31,
+        fijacionesportest: 80, tamanofijacion: 3, fijacionesporsegundo: 1.28, proporcionmuestras: 21, intervalorespuesta: 2,
+      },
+    },
+    {
+      nivel: 7,
+      titulo: 'Nivel 7 · 4 dígitos · 1.36 fij/s (aleatorio)',
+      resumen: 'Margen central 2 car. · 85 fijaciones · Tasa 22% · Margen 2',
+      config: {
+        separacionmuestras: 2, ancholetra: 48, separletras: 29,
+        fijacionesportest: 85, tamanofijacion: 4, fijacionesporsegundo: 1.36, proporcionmuestras: 22, intervalorespuesta: 2,
+      },
+    },
+    {
+      nivel: 8,
+      titulo: 'Nivel 8 · 4 dígitos · 1.45 fij/s (aleatorio)',
+      resumen: 'Margen central 2 car. · 95 fijaciones · Tasa 22% · Margen 2',
+      config: {
+        separacionmuestras: 2, ancholetra: 46, separletras: 28,
+        fijacionesportest: 95, tamanofijacion: 4, fijacionesporsegundo: 1.45, proporcionmuestras: 22, intervalorespuesta: 2,
+      },
+    },
+    {
+      nivel: 9,
+      titulo: 'Nivel 9 · 4 dígitos · 1.55 fij/s (aleatorio)',
+      resumen: 'Margen central 3 car. · 105 fijaciones · Tasa 24% · Margen 2',
+      config: {
+        separacionmuestras: 3, ancholetra: 44, separletras: 27,
+        fijacionesportest: 105, tamanofijacion: 4, fijacionesporsegundo: 1.55, proporcionmuestras: 24, intervalorespuesta: 2,
+      },
+    },
+    {
+      nivel: 10,
+      titulo: 'Nivel 10 · 5 dígitos · 1.65 fij/s (aleatorio)',
+      resumen: 'Margen central 3 car. · 115 fijaciones · Tasa 25% · Margen 2',
       config: {
         separacionmuestras: 3, ancholetra: 42, separletras: 26,
         fijacionesportest: 115, tamanofijacion: 5, fijacionesporsegundo: 1.65, proporcionmuestras: 25, intervalorespuesta: 2,

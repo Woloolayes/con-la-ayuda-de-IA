@@ -58,6 +58,7 @@ export function DictadoMusicalApp({
     bpm: 72,
     voz1Activa: true,
     voz2Activa: true,
+    silenciarAlPonerNota: false,
   };
 
   let dictado = null;
@@ -778,6 +779,21 @@ export function DictadoMusicalApp({
             'button',
             {
               type: 'button',
+              className: `btn btn-sm ${config.silenciarAlPonerNota ? 'btn-dark' : 'btn-outline'}`,
+              'aria-pressed': String(config.silenciarAlPonerNota),
+              title: 'Silenciar o activar el sonido al colocar notas en el pentagrama',
+              onClick: () => {
+                config.silenciarAlPonerNota = !config.silenciarAlPonerNota;
+                renderToolbarEditor();
+              },
+            },
+            icono(config.silenciarAlPonerNota ? 'VolumeX' : 'Volume2', 13),
+            h('span', null, config.silenciarAlPonerNota ? 'Sin sonido al poner' : 'Sonido al poner'),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
               className: `btn btn-sm ${herramientaBorrar ? 'btn-red' : 'btn-outline'}`,
               onClick: () => {
                 herramientaBorrar = !herramientaBorrar;
@@ -843,7 +859,9 @@ export function DictadoMusicalApp({
       comp.notasVoz1 = nuevaLista;
     }
 
-    sonarNotaPiano(infoNota.midi, 0.55, voz);
+    if (!config.silenciarAlPonerNota) {
+      sonarNotaPiano(infoNota.midi, 0.55, voz);
+    }
     mensajeEstadoReprod = '';
     renderCabeceraFicha();
     renderPartitura();

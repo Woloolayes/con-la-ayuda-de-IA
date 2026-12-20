@@ -17,17 +17,51 @@
 import { crearBotonesControles, crearFilaNumero } from '../../utils/controlesUI.js';
 import { h, reemplazarContenido } from '../../utils/dom.js';
 import { formaantiobjetivo, formaobjetivo, turnosmuestra } from '../../utils/duras.js';
-import { CONFIG_DEFECTO_COMPARACION } from '../registro.js';
+import {
+  CONFIG_DEFECTO_COMPARACION,
+  CONFIG_DEFECTO_COMPARACION_TRAICIONERA,
+} from '../registro.js';
 
-export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
-  let config = { ...CONFIG_DEFECTO_COMPARACION, ...configInicial };
+export function ComparacionControles({
+  configInicial,
+  esTraicionera = false,
+  alAceptar,
+  alCancelar,
+}) {
+  const defecto = esTraicionera
+    ? CONFIG_DEFECTO_COMPARACION_TRAICIONERA
+    : CONFIG_DEFECTO_COMPARACION;
+  let config = { ...defecto, ...configInicial };
   let timer = null;
+  let rafId = null;
 
   const labelResumen = h('span', { className: 'font-mono-tabular' });
+  const divisorCentral = esTraicionera
+    ? h('div', {
+        'aria-hidden': 'true',
+        style: {
+          position: 'absolute',
+          left: '50%',
+          top: '16px',
+          bottom: '16px',
+          width: '0',
+          borderLeft: '1px dashed #d6d3d1',
+          pointerEvents: 'none',
+        },
+      })
+    : null;
   const contenedorBloques = h('div', {
     className: 'flex-row font-mono-tabular',
     style: { justifyContent: 'center', fontWeight: '700', color: '#1c1917', userSelect: 'none' },
   });
+  const previewBox = h(
+    'div',
+    {
+      className: 'preview-board',
+      style: { padding: '1.5rem', overflow: esTraicionera ? 'hidden' : 'auto' },
+    },
+    ...(esTraicionera ? [divisorCentral] : [contenedorBloques]),
+  );
 
   const crearBloque = (muestra) =>
     h(
@@ -58,10 +92,62 @@ export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
     );
 
   const pintarMuestras = (izq, der) => {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+
     const espacioPx = Math.max(8, Math.round(config.separacionmuestras * config.separletras * 0.5));
-    labelResumen.textContent = `Separación ${config.separacionmuestras} (${espacioPx}px) · ${config.fijacionesporsegundo} fij/s`;
-    contenedorBloques.style.gap = `${espacioPx}px`;
-    reemplazarContenido(contenedorBloques, crearBloque(izq), crearBloque(der));
+    if (!esTraicionera) {
+      labelResumen.textContent = `Separación ${config.separacionmuestras} (${espacioPx}px) · ${config.fijacionesporsegundo} fij/s`;
+      contenedorBloques.style.gap = `${espacioPx}px`;
+      reemplazarContenido(contenedorBloques, crearBloque(izq), crearBloque(der));
+      return;
+    }
+
+    const margenCentro = Math.max(12, Math.round(espacioPx / 2));
+    labelResumen.textContent = `Margen central ${margenCentro}px · ${config.fijacionesporsegundo} fij/s`;
+
+    const bloqueIzq = crearBloque(izq);
+    const bloqueDer = crearBloque(der);
+    [bloqueIzq, bloqueDer].forEach((b) => {
+      b.classList.add('font-mono-tabular');
+      b.style.position = 'absolute';
+      b.style.fontWeight = '700';
+      b.style.color = '#1c1917';
+      b.style.visibility = 'hidden';
+    });
+
+    const rxIzq = Math.random();
+    const ryIzq = Math.random();
+    const rxDer = Math.random();
+    const ryDer = Math.random();
+
+    reemplazarContenido(previewBox, divisorCentral, bloqueIzq, bloqueDer);
+
+    rafId = window.requestAnimationFrame(() => {
+      rafId = null;
+      const w = previewBox.clientWidth;
+      const hPrev = previewBox.clientHeight;
+      const mitad = w / 2;
+      const margenExt = 18;
+
+      const xIzqMin = margenExt;
+      const xIzqMax = Math.max(xIzqMin, mitad - margenCentro - bloqueIzq.offsetWidth);
+      const yIzqMax = Math.max(margenExt, hPrev - margenExt - bloqueIzq.offsetHeight);
+
+      const xDerMax = Math.max(mitad, w - margenExt - bloqueDer.offsetWidth);
+      const xDerMin = Math.min(mitad + margenCentro, xDerMax);
+      const yDerMax = Math.max(margenExt, hPrev - margenExt - bloqueDer.offsetHeight);
+
+      bloqueIzq.style.left = `${Math.round(xIzqMin + rxIzq * (xIzqMax - xIzqMin))}px`;
+      bloqueIzq.style.top = `${Math.round(margenExt + ryIzq * (yIzqMax - margenExt))}px`;
+      bloqueIzq.style.visibility = 'visible';
+
+      bloqueDer.style.left = `${Math.round(xDerMin + rxDer * (xDerMax - xDerMin))}px`;
+      bloqueDer.style.top = `${Math.round(margenExt + ryDer * (yDerMax - margenExt))}px`;
+      bloqueDer.style.visibility = 'visible';
+    });
   };
 
   const reiniciarAnimacion = () => {
@@ -105,8 +191,10 @@ export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
   };
 
   const fSeparacion = crearFilaNumero({
-    id: 'comp-separacion',
-    etiqueta: 'Separación Muestras (espacios)',
+    id: esTraicionera ? 'compt-separacion' : 'comp-separacion',
+    etiqueta: esTraicionera
+      ? 'Margen central mínimo (espacios)'
+      : 'Separación Muestras (espacios)',
     valor: config.separacionmuestras,
     min: 1,
     max: 12,
@@ -210,7 +298,7 @@ export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
   });
 
   const restaurar = () => {
-    config = { ...CONFIG_DEFECTO_COMPARACION };
+    config = { ...defecto };
     fSeparacion.input.value = String(config.separacionmuestras);
     fFuente.input.value = String(config.ancholetra);
     fSeparLetras.input.value = String(config.separletras);
@@ -236,9 +324,15 @@ export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
         h(
           'div',
           { className: 'section-header-sm stack-xs' },
-          h('div', { className: 'kicker' }, 'Comparación'),
+          h('div', { className: 'kicker' }, esTraicionera ? 'Comparación Traicionera' : 'Comparación'),
           h('h1', { className: 'title-lg' }, 'Controles de Lectura'),
-          h('p', { className: 'text-xs-muted' }, 'Ajusta la separación horizontal entre ambos bloques y la velocidad de cambio.'),
+          h(
+            'p',
+            { className: 'text-xs-muted' },
+            esTraicionera
+              ? 'Ajusta el margen mínimo respecto al eje central y la velocidad de salto en cada mitad.'
+              : 'Ajusta la separación horizontal entre ambos bloques y la velocidad de cambio.',
+          ),
         ),
         h(
           'div',
@@ -270,8 +364,13 @@ export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
       h(
         'section',
         { className: 'col-span-7 paper-board card-panel stack-sm' },
-        h('div', { className: 'flex-between text-xs-muted' }, h('span', null, 'Vista previa simultánea'), labelResumen),
-        h('div', { className: 'preview-board', style: { padding: '1.5rem' } }, contenedorBloques),
+        h(
+          'div',
+          { className: 'flex-between text-xs-muted' },
+          h('span', null, esTraicionera ? 'Vista previa en dos mitades' : 'Vista previa simultánea'),
+          labelResumen,
+        ),
+        previewBox,
       ),
     ),
   );
@@ -280,6 +379,7 @@ export function ComparacionControles({ configInicial, alAceptar, alCancelar }) {
     el,
     destruir: () => {
       if (timer !== null) window.clearInterval(timer);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
     },
   };
 }

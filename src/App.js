@@ -48,6 +48,7 @@ import { VistaPodio } from './components/VistaPodio.js';
 import { VistaResultados } from './components/VistaResultados.js';
 import { VistaUsuarios } from './components/VistaUsuarios.js';
 import { DictadoMusicalApp } from './habilidades/dictadoMusical/DictadoMusicalApp.js';
+import { TecladoNumericoApp } from './habilidades/tecladoNumerico/TecladoNumericoApp.js';
 import {
   borrarHistorialUsuario,
   cargarHistorial,
@@ -345,6 +346,16 @@ export function montarAplicacion(raiz) {
     if (categoriaId === 'vision_periferica_2') {
       return VisionPeriferica2Juego({ config, modo, nivelOlimpiada: etiquetaNivel, alSalir, alTerminar });
     }
+    if (categoriaId === 'comparacion' || categoriaId === 'comparacion_traicionera') {
+      return ComparacionJuego({
+        config,
+        modo,
+        nivelOlimpiada: etiquetaNivel,
+        esTraicionera: categoriaId === 'comparacion_traicionera',
+        alSalir,
+        alTerminar,
+      });
+    }
     return ComparacionJuego({ config, modo, nivelOlimpiada: etiquetaNivel, alSalir, alTerminar });
   };
 
@@ -368,6 +379,14 @@ export function montarAplicacion(raiz) {
       return ComparacionControles({
         configInicial: usuarioActivo.configs.comparacion,
         alAceptar: (cfg) => actualizarConfigUsuario('comparacion', cfg),
+        alCancelar: cancelar,
+      });
+    }
+    if (categoriaId === 'comparacion_traicionera') {
+      return ComparacionControles({
+        configInicial: usuarioActivo.configs.comparacion_traicionera,
+        esTraicionera: true,
+        alAceptar: (cfg) => actualizarConfigUsuario('comparacion_traicionera', cfg),
         alCancelar: cancelar,
       });
     }
@@ -461,6 +480,8 @@ export function montarAplicacion(raiz) {
         alAbrirHabilidad: (habId) => {
           if (habId === 'dictado_musical') {
             irAVista('HABILIDAD_DICTADO_MUSICAL');
+          } else if (habId === 'teclado_numerico') {
+            irAVista('HABILIDAD_TECLADO_NUMERICO');
           }
         },
       });
@@ -473,6 +494,15 @@ export function montarAplicacion(raiz) {
         },
         alActivarSonidoGlobal: () => {
           if (silenciado) alternarSilencio();
+        },
+        alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
+      });
+    } else if (vista === 'HABILIDAD_TECLADO_NUMERICO') {
+      salida = TecladoNumericoApp({
+        usuarioActivo,
+        historialHabilidades,
+        alGuardarResultado: (res) => {
+          historialHabilidades = guardarResultadoHabilidad(res);
         },
         alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
       });

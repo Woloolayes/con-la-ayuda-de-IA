@@ -84,6 +84,14 @@ export function cargarUsuarios() {
           let configsActual = u?.configs || {};
           let modificado = false;
 
+          if (!configsActual.comparacion_traicionera) {
+            configsActual = {
+              ...configsActual,
+              comparacion_traicionera: { ...defecto.comparacion_traicionera },
+            };
+            modificado = true;
+          }
+
           if (!configsActual.campo_visual) {
             configsActual = {
               ...configsActual,
@@ -212,6 +220,7 @@ export function cargarUsuarios() {
       busqueda: { ...defecto.busqueda },
       seguimiento: antigua.seguimiento || { ...defecto.seguimiento },
       comparacion: antigua.comparacion || { ...defecto.comparacion },
+      comparacion_traicionera: { ...defecto.comparacion_traicionera },
       campo_visual: { ...defecto.campo_visual },
       flash: { ...defecto.flash },
       flash_traidor: { ...defecto.flash_traidor },

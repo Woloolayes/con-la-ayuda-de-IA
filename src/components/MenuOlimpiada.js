@@ -218,7 +218,7 @@ export function MenuOlimpiada({
           h(
             'p',
             { className: 'text-sm-muted' },
-            'Cada participante competirá en una prueba oficial de Búsqueda, Seguimiento, Comparación, Campo Visual, Flash, Flash Traidor, Visión periférica y Visión Periférica 2 bajo un nivel de dificultad estandarizado.',
+            'Cada participante competirá en una prueba oficial de Búsqueda, Seguimiento, Comparación, Comparación Traicionera, Campo Visual, Flash, Flash Traidor, Visión periférica y Visión Periférica 2 bajo un nivel de dificultad estandarizado.',
           ),
         ),
         h('div', { className: 'stack-sm' }, tituloPrograma, gridPrograma),

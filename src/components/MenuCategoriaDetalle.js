@@ -57,6 +57,8 @@ export function MenuCategoriaDetalle({
       ? 'Controles de Flash Traidor'
       : categoriaId === 'vision_periferica'
       ? 'Controles de Visión periférica'
+      : categoriaId === 'comparacion_traicionera'
+      ? 'Controles de Comparación Traicionera'
       : categoriaId === 'vision_periferica_2'
       ? 'Controles de Visión Periférica 2'
       : 'Controles de Lectura';
@@ -87,6 +89,10 @@ export function MenuCategoriaDetalle({
     if (categoriaId === 'vision_periferica_2') {
       const c = usuarioActivo.configs.vision_periferica_2;
       return `Muestra ${c.tamanofijacion} díg. · Fuente ${c.tamanoFuente}px · Distancia ${c.distanciaMuestras ?? 100}% · Flash ${c.tiempoExposicion} ms · ${c.fijacionesporsegundo} fij/s`;
+    }
+    if (categoriaId === 'comparacion_traicionera') {
+      const c = usuarioActivo.configs.comparacion_traicionera;
+      return `Margen central ${c.separacionmuestras} car. · Fijación ${c.tamanofijacion} dígitos · ${c.fijacionesporsegundo} fij/s · ${c.fijacionesportest} turnos`;
     }
     const c = usuarioActivo.configs.comparacion;
     return `Separación ${c.separacionmuestras} car. · Fijación ${c.tamanofijacion} dígitos · ${c.fijacionesporsegundo} fij/s · ${c.fijacionesportest} turnos`;
