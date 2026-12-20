@@ -530,6 +530,23 @@ export function DictadoMusicalApp({
               'button',
               {
                 type: 'button',
+                className: 'btn btn-sm btn-outline',
+                title: 'Escuchar un Do central (C4) como nota base de referencia',
+                onClick: async () => {
+                  const vozDo =
+                    dictado?.dosVoces && !config.voz1Activa && config.voz2Activa ? 2 : 1;
+                  mensajeEstadoReprod = 'Nota base: Do central (C4)';
+                  renderTransporte();
+                  await sonarNotaPiano(60, 1.35, vozDo);
+                },
+              },
+              icono('Volume2', 14, '#b45309'),
+              h('span', null, 'Dame un DO'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
                 className: `btn btn-sm ${reproduciendoTipo === 'tonica' ? 'btn-amber' : 'btn-outline'}`,
                 onClick: iniciarTonicaYEntonacion,
               },
