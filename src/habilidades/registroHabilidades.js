@@ -35,6 +35,15 @@ export const HABILIDADES = [
     etiqueta: 'Mecanografía táctil',
     icono: 'Keyboard',
   },
+  {
+    id: 'entrenamiento_armonico',
+    titulo: 'Entrenamiento Armónico',
+    subtitulo: 'Acordes, progresiones, análisis y modulaciones',
+    descripcion:
+      'Motor generativo ilimitado en 5 niveles: desde tríadas hasta jazz, extensiones y modulaciones. Reconoce y construye acordes en teclado y analiza progresiones con explicaciones automáticas.',
+    etiqueta: 'Armonía y oído',
+    icono: 'Layers',
+  },
 ];
 
 export function obtenerHabilidad(habilidadId) {

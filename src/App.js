@@ -48,6 +48,7 @@ import { VistaPodio } from './components/VistaPodio.js';
 import { VistaResultados } from './components/VistaResultados.js';
 import { VistaUsuarios } from './components/VistaUsuarios.js';
 import { DictadoMusicalApp } from './habilidades/dictadoMusical/DictadoMusicalApp.js';
+import { EntrenamientoArmonicoApp } from './habilidades/entrenamientoArmonico/EntrenamientoArmonicoApp.js';
 import { TecladoNumericoApp } from './habilidades/tecladoNumerico/TecladoNumericoApp.js';
 import {
   borrarHistorialUsuario,
@@ -482,6 +483,8 @@ export function montarAplicacion(raiz) {
             irAVista('HABILIDAD_DICTADO_MUSICAL');
           } else if (habId === 'teclado_numerico') {
             irAVista('HABILIDAD_TECLADO_NUMERICO');
+          } else if (habId === 'entrenamiento_armonico') {
+            irAVista('HABILIDAD_ENTRENAMIENTO_ARMONICO');
           }
         },
       });
@@ -503,6 +506,18 @@ export function montarAplicacion(raiz) {
         historialHabilidades,
         alGuardarResultado: (res) => {
           historialHabilidades = guardarResultadoHabilidad(res);
+        },
+        alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
+      });
+    } else if (vista === 'HABILIDAD_ENTRENAMIENTO_ARMONICO') {
+      salida = EntrenamientoArmonicoApp({
+        usuarioActivo,
+        historialHabilidades,
+        alGuardarResultado: (res) => {
+          historialHabilidades = guardarResultadoHabilidad(res);
+        },
+        alActivarSonidoGlobal: () => {
+          if (silenciado) alternarSilencio();
         },
         alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
       });

@@ -1744,5 +1744,371 @@ select {
   padding: 0.2rem 0.55rem;
 }
 
+/* Entrenamiento Armónico (Acordes + Progresiones) */
+.harmony-area-tabs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+@media (min-width: 640px) {
+  .harmony-area-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.harmony-area-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.2rem;
+  padding: 0.9rem 1.05rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-stone);
+  background: var(--bg-white);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.harmony-area-btn:hover {
+  border-color: var(--amber-600);
+  background: var(--amber-50);
+}
+
+.harmony-area-btn.is-active {
+  border-color: var(--stone-900);
+  background: var(--stone-900);
+  color: #ffffff;
+}
+
+.harmony-area-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: inherit;
+}
+
+.harmony-area-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.harmony-area-btn.is-active .harmony-area-sub {
+  color: #d6d3d1;
+}
+
+.harmony-options-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+}
+
+@media (min-width: 640px) {
+  .harmony-options-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.harmony-option-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-stone);
+  background: var(--bg-white);
+  color: var(--stone-900);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.harmony-option-btn:hover:not(:disabled) {
+  border-color: var(--amber-600);
+  background: var(--amber-50);
+}
+
+.harmony-option-btn.is-selected {
+  border-color: var(--amber-700);
+  background: var(--amber-50);
+  box-shadow: inset 0 0 0 1px var(--amber-700);
+}
+
+.harmony-option-btn.is-correct {
+  border-color: var(--emerald-500) !important;
+  background: #ecfdf5 !important;
+  color: var(--emerald-800) !important;
+}
+
+.harmony-option-btn.is-wrong {
+  border-color: var(--red-500) !important;
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+}
+
+.harmony-option-title {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.harmony-option-sub {
+  font-family: var(--font-tabular);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.harmony-prompt-box {
+  background: #fffefb;
+  border: 1px solid var(--border-stone-strong);
+  border-radius: 0.85rem;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.harmony-chord-hero {
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 3.2vw, 2.2rem);
+  font-weight: 800;
+  color: var(--stone-900);
+  line-height: 1.1;
+}
+
+.harmony-explain-card {
+  background: var(--stone-50);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.85rem;
+  padding: 1rem 1.15rem;
+}
+
+.harmony-explain-card.is-ok {
+  background: #f0fdf4;
+  border-color: #86efac;
+}
+
+.harmony-explain-card.is-warn {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.harmony-explain-list {
+  margin: 0;
+  padding-left: 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--stone-700);
+}
+
+/* Teclado de piano interactivo (2 octavas: C3–C5) */
+.pkb-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: 0.3rem;
+}
+
+.pkb-wrap {
+  position: relative;
+  display: flex;
+  height: 164px;
+  min-width: 540px;
+  width: 100%;
+  background: var(--stone-900);
+  border-radius: 0.7rem;
+  padding: 4px;
+  gap: 2px;
+  user-select: none;
+}
+
+.pkb-white {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  background: #ffffff;
+  border: 1px solid #d6d3d1;
+  border-radius: 0 0 0.45rem 0.45rem;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.45rem;
+  font-family: var(--font-tabular);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #57534e;
+  cursor: pointer;
+  transition: background-color 0.08s ease;
+}
+
+.pkb-white:hover {
+  background: #faf6ee;
+}
+
+.pkb-white.is-selected {
+  background: #fde68a;
+  border-color: #b45309;
+  color: #78350f;
+}
+
+.pkb-white.is-ok {
+  background: #a7f3d0 !important;
+  border-color: #059669 !important;
+  color: #064e3b !important;
+}
+
+.pkb-white.is-err {
+  background: #fecaca !important;
+  border-color: #dc2626 !important;
+  color: #7f1d1d !important;
+}
+
+.pkb-white.is-missing {
+  background: #fef3c7 !important;
+  border-color: #d97706 !important;
+  color: #92400e !important;
+}
+
+.pkb-black {
+  position: absolute;
+  top: 4px;
+  height: 60%;
+  width: 4.1%;
+  transform: translateX(-50%);
+  z-index: 3;
+  background: #1c1917;
+  border: 1px solid #0c0a09;
+  border-radius: 0 0 0.35rem 0.35rem;
+  color: #e7e5e4;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 0.35rem;
+  font-family: var(--font-tabular);
+  font-size: 0.62rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.3);
+  transition: background-color 0.08s ease;
+}
+
+.pkb-black:hover {
+  background: #44403c;
+}
+
+.pkb-black.is-selected {
+  background: #b45309;
+  border-color: #92400e;
+  color: #ffffff;
+}
+
+.pkb-black.is-ok {
+  background: #047857 !important;
+  color: #ffffff !important;
+}
+
+.pkb-black.is-err {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+.pkb-black.is-missing {
+  background: #d97706 !important;
+  color: #ffffff !important;
+}
+
+/* Secuencia de acordes en progresiones */
+.prog-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.65rem;
+}
+
+.prog-slot {
+  background: var(--bg-white);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.8rem;
+  padding: 0.85rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.12s ease;
+}
+
+.prog-slot:hover {
+  border-color: var(--amber-600);
+}
+
+.prog-slot.is-playing {
+  border-color: var(--amber-700);
+  background: var(--amber-50);
+  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.24);
+  transform: translateY(-2px);
+}
+
+.prog-slot.is-target {
+  border-color: var(--stone-900);
+  box-shadow: inset 0 0 0 1px var(--stone-900);
+}
+
+.prog-slot-index {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.prog-slot-main {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--stone-900);
+}
+
+.prog-slot-sub {
+  font-family: var(--font-tabular);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--amber-800);
+}
+
+.prog-analysis-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.prog-analysis-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  background: var(--bg-white);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.65rem;
+  padding: 0.6rem 0.85rem;
+}
+
+.harmony-score-svg {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  margin: 0 auto;
+}
+
+
 
 

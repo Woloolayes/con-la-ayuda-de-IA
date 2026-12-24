@@ -51,6 +51,8 @@ let samplerVoz1 = null;
 let samplerVoz2 = null;
 let polyRespaldo1 = null;
 let polyRespaldo2 = null;
+let cuerdasAgudas = null;
+let cuerdasGraves = null;
 let claquetaSynth = null;
 
 let estadoVoces = { voz1: true, voz2: true };
@@ -130,6 +132,48 @@ export async function asegurarAudioListo() {
       envelope: { attack: 0.002, decay: 0.05, sustain: 0, release: 0.04 },
     }).toDestination();
 
+    // Sección de cuerdas orquestales (violines/violas a la izquierda, violonchelos/contrabajos a la derecha)
+    try {
+      const busCuerdas = new Tone.Gain(0.55);
+      let salidaCuerdas = busCuerdas;
+      if (Tone.Chorus) {
+        const chorus = new Tone.Chorus(1.6, 3.5, 0.22);
+        chorus.wet.value = 0.35;
+        if (typeof chorus.start === 'function') chorus.start();
+        salidaCuerdas.connect(chorus);
+        salidaCuerdas = chorus;
+      }
+      if (Tone.Reverb) {
+        const reverb = new Tone.Reverb({ decay: 2.6, wet: 0.38 });
+        salidaCuerdas.connect(reverb);
+        salidaCuerdas = reverb;
+      }
+      salidaCuerdas.toDestination();
+
+      const filtroAgudo = new Tone.Filter({ frequency: 2150, type: 'lowpass', rolloff: -12 });
+      const panAgudo = new Tone.PanVol(-0.22, -4);
+      filtroAgudo.connect(panAgudo);
+      panAgudo.connect(busCuerdas);
+
+      const filtroGrave = new Tone.Filter({ frequency: 1120, type: 'lowpass', rolloff: -12 });
+      const panGrave = new Tone.PanVol(0.22, -3);
+      filtroGrave.connect(panGrave);
+      panGrave.connect(busCuerdas);
+
+      cuerdasAgudas = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'fatsawtooth', count: 3, spread: 18 },
+        envelope: { attack: 0.32, decay: 0.45, sustain: 0.82, release: 1.05 },
+      }).connect(filtroAgudo);
+
+      cuerdasGraves = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'fatsawtooth', count: 3, spread: 14 },
+        envelope: { attack: 0.28, decay: 0.4, sustain: 0.85, release: 1.1 },
+      }).connect(filtroGrave);
+    } catch {
+      cuerdasAgudas = null;
+      cuerdasGraves = null;
+    }
+
     let pendientes = 2;
     const marcarCargado = () => {
       pendientes -= 1;
@@ -191,6 +235,8 @@ export function detenerReproduccionPiano() {
     samplerVoz2?.releaseAll?.();
     polyRespaldo1?.releaseAll?.();
     polyRespaldo2?.releaseAll?.();
+    cuerdasAgudas?.releaseAll?.();
+    cuerdasGraves?.releaseAll?.();
   } catch {
     // ignorar
   }
@@ -211,12 +257,29 @@ function dispararNota(midi, duracionSeg, momentoTone, voz = 1, velocidad = 0.82)
   }
 }
 
-export async function sonarNotaPiano(midi, duracionSeg = 0.65, voz = 1) {
+function dispararNotaCuerda(midi, duracionSeg, momentoTone, velocidad = 0.42) {
+  const Tone = window.Tone;
+  if (!Tone || estaSilenciado()) return;
+
+  const synth = midi < 57 ? cuerdasGraves : cuerdasAgudas;
+  if (!synth) return;
+  const notaTone = midiANombreTone(midi);
+  synth.triggerAttackRelease(notaTone, Math.max(0.32, duracionSeg), momentoTone, velocidad);
+}
+
+export async function sonarNotaPiano(midi, duracionSeg = 0.65, voz = 1, { instrumento = 'piano' } = {}) {
   if (estaSilenciado()) return;
   const ok = await asegurarAudioListo();
   if (!ok) return;
   const Tone = window.Tone;
-  dispararNota(midi, duracionSeg, Tone.now() + 0.02, voz, 0.85);
+  const t = Tone.now() + 0.02;
+  if (instrumento === 'piano' || instrumento === 'orquesta') {
+    dispararNota(midi, duracionSeg, t, voz, 0.85);
+  }
+  if (instrumento === 'cuerdas' || instrumento === 'orquesta') {
+    const durCuerda = Math.max(duracionSeg, 0.85);
+    dispararNotaCuerda(midi, durCuerda, t, instrumento === 'orquesta' ? 0.34 : 0.48);
+  }
 }
 
 // Paso 1: Tónica arpegiada y grados principales de entonación (sin pistas de notas iniciales)
@@ -398,5 +461,166 @@ export async function reproducirSegmento(segmento, bpm = 72, { alPaso, alTermina
       if (alPaso) alPaso({ tipo: 'fin' });
       if (alTerminar) alTerminar();
     }, finMs),
+  );
+}
+
+// Reproducción de acordes aislados (piano solo, cuerdas orquestales o conjunto orquestal piano + cuerdas)
+export async function reproducirAcordePiano(
+  midis,
+  {
+    duracionSeg = 1.45,
+    arpegiar = false,
+    pasoArpSeg = 0.14,
+    descendente = false,
+    velocidad = 0.72,
+    instrumento = 'piano',
+    alTerminar = null,
+  } = {},
+) {
+  detenerReproduccionPiano();
+  if (!Array.isArray(midis) || midis.length === 0 || estaSilenciado()) {
+    if (alTerminar) alTerminar();
+    return;
+  }
+
+  const ok = await asegurarAudioListo();
+  if (!ok) {
+    if (alTerminar) alTerminar();
+    return;
+  }
+
+  configurarVocesActivas({ voz1: true, voz2: true });
+
+  const Tone = window.Tone;
+  const ahora = Tone.now() + 0.05;
+  const orden = [...midis].sort((a, b) => (descendente ? b - a : a - b));
+  const velAjustada = Math.max(0.45, Math.min(0.85, velocidad - Math.max(0, orden.length - 3) * 0.04));
+  const usaPiano = instrumento === 'piano' || instrumento === 'orquesta';
+  const usaCuerdas = instrumento === 'cuerdas' || instrumento === 'orquesta';
+
+  orden.forEach((midi, idx) => {
+    const retraso = arpegiar ? idx * pasoArpSeg : idx * 0.014;
+    if (usaPiano) {
+      const voz = midi < 53 ? 2 : 1;
+      dispararNota(midi, duracionSeg, ahora + retraso, voz, velAjustada);
+    }
+    if (usaCuerdas) {
+      const velCuerda = (instrumento === 'orquesta' ? 0.3 : 0.44) - Math.max(0, orden.length - 3) * 0.025;
+      dispararNotaCuerda(midi, duracionSeg + 0.35, ahora + retraso, Math.max(0.18, velCuerda));
+    }
+  });
+
+  // Contrabajo orquestal doblando la nota más grave una octava abajo
+  if (usaCuerdas) {
+    const bajoMin = Math.min(...midis);
+    if (bajoMin >= 43) {
+      dispararNotaCuerda(bajoMin - 12, duracionSeg + 0.45, ahora, instrumento === 'orquesta' ? 0.28 : 0.38);
+    }
+  }
+
+  const colaReverb = usaCuerdas ? 0.45 : 0.15;
+  const durTotalSeg = (arpegiar ? (orden.length - 1) * pasoArpSeg : 0.08) + duracionSeg + colaReverb;
+  if (alTerminar) {
+    timersActivos.push(
+      window.setTimeout(() => {
+        alTerminar();
+      }, Math.round(durTotalSeg * 1000)),
+    );
+  }
+}
+
+// Reproducción secuencial de progresiones armónicas con aviso en tiempo real por acorde
+export async function reproducirProgresionPiano(
+  acordes,
+  {
+    tempoBpm = 72,
+    tiemposPorAcorde = 2,
+    arpegiar = false,
+    tonicaPrevia = null,
+    instrumento = 'piano',
+    alAcorde = null,
+    alTerminar = null,
+  } = {},
+) {
+  detenerReproduccionPiano();
+  if (!Array.isArray(acordes) || acordes.length === 0 || estaSilenciado()) {
+    if (alTerminar) alTerminar();
+    return;
+  }
+
+  const ok = await asegurarAudioListo();
+  if (!ok) {
+    if (alTerminar) alTerminar();
+    return;
+  }
+
+  configurarVocesActivas({ voz1: true, voz2: true });
+
+  const Tone = window.Tone;
+  const ahora = Tone.now() + 0.06;
+  const segPorPulso = 60 / Math.max(40, Math.min(160, tempoBpm));
+  const segPorAcorde = segPorPulso * Math.max(1, tiemposPorAcorde);
+  const usaPiano = instrumento === 'piano' || instrumento === 'orquesta';
+  const usaCuerdas = instrumento === 'cuerdas' || instrumento === 'orquesta';
+  let cursorSeg = 0;
+
+  if (Array.isArray(tonicaPrevia) && tonicaPrevia.length > 0) {
+    const ordenTon = [...tonicaPrevia].sort((a, b) => a - b);
+    ordenTon.forEach((midi, idx) => {
+      if (usaPiano) {
+        const voz = midi < 53 ? 2 : 1;
+        dispararNota(midi, segPorAcorde * 0.9, ahora + idx * 0.06, voz, 0.68);
+      }
+      if (usaCuerdas) {
+        dispararNotaCuerda(midi, segPorAcorde * 1.0, ahora + idx * 0.04, instrumento === 'orquesta' ? 0.28 : 0.42);
+      }
+    });
+    if (usaCuerdas && ordenTon[0] >= 43) {
+      dispararNotaCuerda(ordenTon[0] - 12, segPorAcorde * 1.0, ahora, instrumento === 'orquesta' ? 0.25 : 0.36);
+    }
+    if (alAcorde) {
+      timersActivos.push(window.setTimeout(() => alAcorde(-2), 10));
+    }
+    cursorSeg = segPorAcorde + 0.35;
+  }
+
+  acordes.forEach((midis, idxAc) => {
+    const tInicio = ahora + cursorSeg + idxAc * segPorAcorde;
+    const msAviso = Math.max(0, Math.round((tInicio - ahora) * 1000));
+    if (alAcorde) {
+      timersActivos.push(window.setTimeout(() => alAcorde(idxAc), msAviso));
+    }
+
+    const orden = [...(midis || [])].sort((a, b) => a - b);
+    const vel = Math.max(0.45, Math.min(0.8, 0.72 - Math.max(0, orden.length - 3) * 0.035));
+    const paso = arpegiar ? Math.min(0.16, (segPorAcorde * 0.55) / Math.max(1, orden.length)) : 0.012;
+    orden.forEach((midi, iNota) => {
+      if (usaPiano) {
+        const voz = midi < 53 ? 2 : 1;
+        dispararNota(midi, segPorAcorde * 0.95, tInicio + iNota * paso, voz, vel);
+      }
+      if (usaCuerdas) {
+        const velCuerda = (instrumento === 'orquesta' ? 0.28 : 0.42) - Math.max(0, orden.length - 3) * 0.02;
+        const durCuerda = arpegiar ? segPorAcorde * 0.96 : segPorAcorde * 1.02;
+        dispararNotaCuerda(midi, durCuerda, tInicio + iNota * (arpegiar ? paso : 0.018), Math.max(0.16, velCuerda));
+      }
+    });
+
+    if (usaCuerdas && orden.length > 0 && orden[0] >= 43) {
+      dispararNotaCuerda(
+        orden[0] - 12,
+        segPorAcorde * 1.02,
+        tInicio,
+        instrumento === 'orquesta' ? 0.24 : 0.34,
+      );
+    }
+  });
+
+  const durTotalMs = Math.round((cursorSeg + acordes.length * segPorAcorde + (usaCuerdas ? 0.75 : 0.4)) * 1000);
+  timersActivos.push(
+    window.setTimeout(() => {
+      if (alAcorde) alAcorde(-1);
+      if (alTerminar) alTerminar();
+    }, durTotalMs),
   );
 }
