@@ -30,11 +30,14 @@ import { asegurarToneJs, asegurarVexFlow } from '../dictadoMusical/cargadorCdn.j
 import {
   ETIQUETAS_FUNCION,
   NIVELES_ARMONIA,
+  actualizarHuecosCompletar,
+  construirEscalaDeAcorde,
   evaluarCompletarProgresion,
   evaluarConstruccionAcorde,
   generarEjercicioAcorde,
   generarEjercicioCompletar,
   generarEjercicioProgresion,
+  reconstruirEjercicioDesdeSnapshot,
 } from './motorArmonico.js';
 
 // Teclado interactivo de 2 octavas (C3 / MIDI 48 hasta C5 / MIDI 72) en nomenclatura inglesa
@@ -96,26 +99,30 @@ function construirStaveNote(VF, notas, clave, midiRest) {
   return staveNote;
 }
 
-async function dibujarPartituraGranPentagrama(contenedor, acordesLista, { etiquetaSuperior = null } = {}) {
+async function dibujarPartituraGranPentagrama(
+  contenedor,
+  acordesLista,
+  { etiquetaSuperior = null, compacto = false } = {},
+) {
   if (!contenedor) return;
   reemplazarContenido(
     contenedor,
-    h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.4rem 0' } }, 'Cargando partitura...'),
+    h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.35rem 0' } }, 'Cargando partitura...'),
   );
   const VF = await asegurarVexFlow();
   if (!contenedor.isConnected) return;
   if (!VF) {
     reemplazarContenido(
       contenedor,
-      h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.4rem 0' } }, 'No se pudo cargar la partitura sin conexión.'),
+      h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.35rem 0' } }, 'No se pudo cargar la partitura sin conexión.'),
     );
     return;
   }
 
   try {
     const nAcordes = Math.max(1, acordesLista.length);
-    const ancho = Math.max(360, Math.min(720, 150 + nAcordes * 130));
-    const alto = 215;
+    const ancho = compacto ? 220 : Math.max(360, Math.min(720, 150 + nAcordes * 130));
+    const alto = compacto ? 190 : 215;
 
     const divRender = h('div', { style: { width: '100%', textAlign: 'center' } });
     reemplazarContenido(contenedor, divRender);
@@ -124,12 +131,15 @@ async function dibujarPartituraGranPentagrama(contenedor, acordesLista, { etique
     renderer.resize(ancho, alto);
     const ctx = renderer.getContext();
 
-    const staveX = 18;
-    const staveW = ancho - 36;
-    const treble = new VF.Stave(staveX, 24, staveW);
+    const staveX = compacto ? 8 : 18;
+    const staveW = ancho - staveX * 2;
+    const trebleY = compacto ? 14 : 24;
+    const bassY = compacto ? 94 : 108;
+
+    const treble = new VF.Stave(staveX, trebleY, staveW);
     treble.addClef('treble').setContext(ctx).draw();
 
-    const bass = new VF.Stave(staveX, 108, staveW);
+    const bass = new VF.Stave(staveX, bassY, staveW);
     bass.addClef('bass').setContext(ctx).draw();
 
     new VF.StaveConnector(treble, bass).setType(VF.StaveConnector.type.BRACE).setContext(ctx).draw();
@@ -154,14 +164,14 @@ async function dibujarPartituraGranPentagrama(contenedor, acordesLista, { etique
     new VF.Formatter()
       .joinVoices([voiceTreble])
       .joinVoices([voiceBass])
-      .format([voiceTreble, voiceBass], Math.max(180, staveW - 72));
+      .format([voiceTreble, voiceBass], compacto ? Math.max(90, staveW - 62) : Math.max(180, staveW - 72));
 
     voiceTreble.draw(ctx, treble);
     voiceBass.draw(ctx, bass);
 
     const svg = divRender.querySelector('svg');
     if (svg) {
-      svg.classList.add('harmony-score-svg');
+      if (!compacto) svg.classList.add('harmony-score-svg');
       svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`);
       svg.removeAttribute('width');
       svg.removeAttribute('height');
@@ -183,7 +193,71 @@ async function dibujarPartituraGranPentagrama(contenedor, acordesLista, { etique
   } catch {
     reemplazarContenido(
       contenedor,
-      h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.4rem 0' } }, 'No se pudo dibujar la partitura de este voicing.'),
+      h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.35rem 0' } }, 'No se pudo dibujar la partitura de este voicing.'),
+    );
+  }
+}
+
+async function dibujarPartituraEscala(contenedor, escala) {
+  if (!contenedor) return;
+  reemplazarContenido(
+    contenedor,
+    h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.35rem 0' } }, 'Cargando partitura de la escala...'),
+  );
+  const VF = await asegurarVexFlow();
+  if (!contenedor.isConnected) return;
+  if (!VF) {
+    reemplazarContenido(
+      contenedor,
+      h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.35rem 0' } }, 'No se pudo cargar la partitura sin conexión.'),
+    );
+    return;
+  }
+
+  try {
+    const notas = escala?.notas || [];
+    if (notas.length === 0) return;
+    const ancho = Math.max(320, Math.min(580, 96 + notas.length * 56));
+    const alto = 132;
+
+    const divRender = h('div', { style: { width: '100%', textAlign: 'center' } });
+    reemplazarContenido(contenedor, divRender);
+
+    const renderer = new VF.Renderer(divRender, VF.Renderer.Backends.SVG);
+    renderer.resize(ancho, alto);
+    const ctx = renderer.getContext();
+
+    const stave = new VF.Stave(14, 14, ancho - 28);
+    stave.addClef('treble').setContext(ctx).draw();
+
+    const tickables = notas.map((n) => {
+      const sn = new VF.StaveNote({
+        clef: 'treble',
+        keys: [n.vexKey],
+        duration: 'q',
+      });
+      if (n.vexAcc) {
+        sn.addModifier(new VF.Accidental(n.vexAcc), 0);
+      }
+      return sn;
+    });
+
+    const voice = new VF.Voice({ num_beats: tickables.length, beat_value: 4 }).setStrict(false);
+    voice.addTickables(tickables);
+    new VF.Formatter().joinVoices([voice]).format([voice], Math.max(180, ancho - 86));
+    voice.draw(ctx, stave);
+
+    const svg = divRender.querySelector('svg');
+    if (svg) {
+      svg.classList.add('scale-score-svg');
+      svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`);
+      svg.removeAttribute('width');
+      svg.removeAttribute('height');
+    }
+  } catch {
+    reemplazarContenido(
+      contenedor,
+      h('p', { className: 'text-xs-muted', style: { textAlign: 'center', margin: '0.35rem 0' } }, 'No se pudo dibujar la escala en pentagrama.'),
     );
   }
 }
@@ -210,6 +284,7 @@ export function EntrenamientoArmonicoApp({
   // Estado Área 1 (Acordes)
   let submodoAcordes = 'reconocer'; // 'reconocer' | 'construir'
   let permitirInversiones = false;
+  let inversionManual = false;
   let modoReproAcorde = 'bloque'; // 'bloque' | 'arp_asc' | 'arp_desc'
   let ejercicioAcorde = null;
   let origenProgresion = null; // { areaOrigen, tonalidadNombre, romano, funcion, rol }
@@ -218,10 +293,12 @@ export function EntrenamientoArmonicoApp({
   let resultadoAcorde = null; // null | { correcto, esSolucion, titulo, mensaje }
   let midisUsuario = [];
   let evalConstruccion = null;
+  let historialAcordes = [];
+  let indiceHistorialAcorde = -1;
 
   // Estado Área 2 (Progresiones)
   let submodoProgresion = 'reconocer'; // 'reconocer' | 'analizar'
-  let tonicaPrevia = true;
+  let tonicaPrevia = false; // Opcional y desactivada por defecto
   let arpegiarProg = false;
   let tempoBpm = 72;
   let bucleProg = false;
@@ -229,8 +306,10 @@ export function EntrenamientoArmonicoApp({
   let seleccionProg = null;
   let resultadoProg = null; // null | { correcto, esSolucion, titulo, mensaje }
   let indiceAcordeSonando = -1;
+  let slotStaffAnalizar = null;
 
-  // Estado Área 3 (Completar progresiones: primer y último acorde dados)
+  // Estado Área 3 (Completar progresiones)
+  let mostrarUltimoAcorde = true;
   let ejercicioCompletar = null;
   let seleccionesCompletar = {}; // { [slotIdx]: candidatoBanco }
   let slotActivoCompletar = 1;
@@ -296,8 +375,12 @@ export function EntrenamientoArmonicoApp({
         indiceAcordeSonando === -2
           ? 'Sonando acorde de tónica de referencia...'
           : area === 'completar'
-            ? 'Pulsa un hueco intermedio para seleccionarlo y escuchar su acorde objetivo.'
-            : 'Pulsa cualquier recuadro para escuchar ese acorde suelto.';
+            ? mostrarUltimoAcorde
+              ? 'Pulsa un hueco intermedio para seleccionarlo y escuchar su acorde objetivo.'
+              : 'Pulsa cualquier hueco pendiente para seleccionarlo y escuchar su acorde objetivo.'
+            : submodoProgresion === 'analizar'
+              ? 'Pulsa cualquier acorde para escucharlo y verlo en pentagrama.'
+              : 'Pulsa cualquier recuadro para escuchar ese acorde suelto.';
     }
   }
 
@@ -359,7 +442,7 @@ export function EntrenamientoArmonicoApp({
     );
   }
 
-  function registrarIntento(correcto, detalle, nivelInfo) {
+  function registrarIntento(correcto, detalle, nivelInfo, snapshot = null) {
     intentosSesion += 1;
     if (correcto) aciertosSesion += 1;
 
@@ -384,6 +467,7 @@ export function EntrenamientoArmonicoApp({
         detalle,
         aciertos: aciertosSesion,
         intentos: intentosSesion,
+        snapshot,
       },
     };
 
@@ -393,6 +477,70 @@ export function EntrenamientoArmonicoApp({
     }
     renderStats();
     renderHistorial();
+  }
+
+  function repetirEjercicioDesdeSnapshot(snapshot) {
+    const reconstruido = reconstruirEjercicioDesdeSnapshot(snapshot);
+    if (!reconstruido) return;
+    detenerTodoAudio();
+    nivel = snapshot.nivel || nivel;
+
+    if (snapshot.tipo === 'acorde') {
+      area = 'acordes';
+      submodoAcordes = snapshot.submodo || 'reconocer';
+      permitirInversiones = Boolean(
+        snapshot.permitirInversiones || snapshot.inversion > 0 || snapshot.bajoOverride,
+      );
+      origenProgresion = null;
+      ejercicioAcorde = reconstruido;
+      seleccionEspecie = null;
+      seleccionInversion = null;
+      resultadoAcorde = null;
+      midisUsuario = [];
+      evalConstruccion = null;
+      historialAcordes = [
+        ...historialAcordes.slice(0, indiceHistorialAcorde + 1),
+        { acorde: reconstruido.acorde, nivel, permitirInversiones },
+      ];
+      indiceHistorialAcorde = historialAcordes.length - 1;
+      render();
+      if (submodoAcordes === 'reconocer') reproducirAcordeActual();
+      return;
+    }
+
+    if (snapshot.tipo === 'progresion') {
+      area = 'progresiones';
+      submodoProgresion = snapshot.submodo || 'reconocer';
+      ejercicioProg = reconstruido;
+      seleccionProg = null;
+      resultadoProg = null;
+      indiceAcordeSonando = -1;
+      slotStaffAnalizar = null;
+      render();
+      reproducirListaAcordes(
+        ejercicioProg.pasos.map((p) => p.acorde.midis),
+        ejercicioProg.tonicaRef.midis,
+        true,
+      );
+      return;
+    }
+
+    if (snapshot.tipo === 'completar') {
+      area = 'completar';
+      mostrarUltimoAcorde = snapshot.mostrarUltimo !== undefined ? snapshot.mostrarUltimo : mostrarUltimoAcorde;
+      ejercicioCompletar = reconstruido;
+      seleccionesCompletar = {};
+      slotActivoCompletar = ejercicioCompletar.indicesHueco[0] ?? 1;
+      evalCompletar = null;
+      resultadoCompletar = null;
+      indiceAcordeSonando = -1;
+      render();
+      reproducirListaAcordes(
+        ejercicioCompletar.pasos.map((p) => p.acorde.midis),
+        ejercicioCompletar.tonicaRef.midis,
+        false,
+      );
+    }
   }
 
   function renderHistorial() {
@@ -419,12 +567,13 @@ export function EntrenamientoArmonicoApp({
           const hora = Number.isNaN(fecha.getTime())
             ? ''
             : fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+          const snap = item.metrics?.snapshot || item.snapshot || null;
           return h(
             'div',
             { className: 'prog-analysis-row' },
             h(
               'div',
-              { style: { display: 'flex', alignItems: 'center', gap: '0.55rem' } },
+              { style: { display: 'flex', alignItems: 'center', gap: '0.55rem', flex: '1', minWidth: '200px' } },
               icono(ok ? 'CheckCircle2' : 'XCircle', 16, ok ? '#059669' : '#dc2626'),
               h(
                 'div',
@@ -438,9 +587,25 @@ export function EntrenamientoArmonicoApp({
               ),
             ),
             h(
-              'span',
-              { style: { fontWeight: '700', fontSize: '0.8rem', color: ok ? '#065f46' : '#991b1b' } },
-              ok ? 'Acierto' : 'Repasar',
+              'div',
+              { className: 'flex-row', style: { gap: '0.5rem', alignItems: 'center' } },
+              h(
+                'span',
+                { style: { fontWeight: '700', fontSize: '0.8rem', color: ok ? '#065f46' : '#991b1b' } },
+                ok ? 'Acierto' : 'Repasar',
+              ),
+              snap
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'btn btn-outline btn-sm',
+                      onClick: () => repetirEjercicioDesdeSnapshot(snap),
+                    },
+                    icono('RotateCcw', 13),
+                    h('span', null, ok ? 'Repetir' : 'Reintentar'),
+                  )
+                : null,
             ),
           );
         }),
@@ -504,17 +669,30 @@ export function EntrenamientoArmonicoApp({
     });
   }
 
-  function nuevoEjercicioAcorde({ acordeForzado = null, contextoOrigen = null, autoReproducir = false } = {}) {
+  function nuevoEjercicioAcorde({
+    acordeForzado = null,
+    contextoOrigen = null,
+    autoReproducir = false,
+    registrarEnHistorial = true,
+  } = {}) {
     detenerTodoAudio();
     origenProgresion = contextoOrigen;
+    const invFlag = acordeForzado
+      ? acordeForzado.inversion > 0 || Boolean(acordeForzado.bajoOverride) || permitirInversiones
+      : permitirInversiones;
     ejercicioAcorde = generarEjercicioAcorde({
       nivel,
       submodo: submodoAcordes,
-      permitirInversiones: acordeForzado
-        ? acordeForzado.inversion > 0 || Boolean(acordeForzado.bajoOverride)
-        : permitirInversiones,
+      permitirInversiones: invFlag,
       acordeForzado,
     });
+    if (!acordeForzado && registrarEnHistorial) {
+      historialAcordes = [
+        ...historialAcordes.slice(0, indiceHistorialAcorde + 1),
+        { acorde: ejercicioAcorde.acorde, nivel, permitirInversiones },
+      ];
+      indiceHistorialAcorde = historialAcordes.length - 1;
+    }
     seleccionEspecie = null;
     seleccionInversion = null;
     resultadoAcorde = null;
@@ -524,12 +702,43 @@ export function EntrenamientoArmonicoApp({
     if (autoReproducir) reproducirAcordeActual();
   }
 
+  function irAcordeAnterior() {
+    if (indiceHistorialAcorde <= 0) return;
+    indiceHistorialAcorde -= 1;
+    const entrada = historialAcordes[indiceHistorialAcorde];
+    if (!entrada) return;
+    nuevoEjercicioAcorde({
+      acordeForzado: entrada.acorde,
+      contextoOrigen: null,
+      autoReproducir: submodoAcordes === 'reconocer',
+      registrarEnHistorial: false,
+    });
+  }
+
+  function irAcordeSiguiente() {
+    if (indiceHistorialAcorde < historialAcordes.length - 1) {
+      indiceHistorialAcorde += 1;
+      const entrada = historialAcordes[indiceHistorialAcorde];
+      if (entrada) {
+        nuevoEjercicioAcorde({
+          acordeForzado: entrada.acorde,
+          contextoOrigen: null,
+          autoReproducir: submodoAcordes === 'reconocer',
+          registrarEnHistorial: false,
+        });
+        return;
+      }
+    }
+    nuevoEjercicioAcorde({ autoReproducir: submodoAcordes === 'reconocer' });
+  }
+
   function nuevoEjercicioProgresion({ autoReproducir = false } = {}) {
     detenerTodoAudio();
     ejercicioProg = generarEjercicioProgresion({ nivel, submodo: submodoProgresion });
     seleccionProg = null;
     resultadoProg = null;
     indiceAcordeSonando = -1;
+    slotStaffAnalizar = null;
     render();
     if (autoReproducir) {
       reproducirListaAcordes(
@@ -542,7 +751,7 @@ export function EntrenamientoArmonicoApp({
 
   function nuevoEjercicioCompletar({ autoReproducir = false } = {}) {
     detenerTodoAudio();
-    ejercicioCompletar = generarEjercicioCompletar({ nivel });
+    ejercicioCompletar = generarEjercicioCompletar({ nivel, mostrarUltimo: mostrarUltimoAcorde });
     seleccionesCompletar = {};
     slotActivoCompletar = ejercicioCompletar.indicesHueco[0] ?? 1;
     evalCompletar = null;
@@ -556,6 +765,29 @@ export function EntrenamientoArmonicoApp({
         false,
       );
     }
+  }
+
+  function snapshotAcordeActual(ac) {
+    return {
+      tipo: 'acorde',
+      nivel,
+      submodo: submodoAcordes,
+      fundamental: {
+        letra: ac.fundamental.letra,
+        alt: ac.fundamental.alt,
+        label: ac.fundamental.label,
+      },
+      tipoId: ac.tipoId,
+      inversion: ac.inversion || 0,
+      bajoOverride: ac.bajoOverride
+        ? {
+            letra: ac.bajoOverride.letra,
+            alt: ac.bajoOverride.alt,
+            label: ac.bajoOverride.label,
+          }
+        : null,
+      permitirInversiones,
+    };
   }
 
   function comprobarReconocimientoAcorde() {
@@ -590,7 +822,7 @@ export function EntrenamientoArmonicoApp({
     };
 
     const infoNivel = NIVELES_ARMONIA.find((n) => n.nivel === nivel) || NIVELES_ARMONIA[0];
-    registrarIntento(correcto, `${ac.simbolo} (${ac.tipo.nombre})`, infoNivel);
+    registrarIntento(correcto, `${ac.simbolo} (${ac.tipo.nombre})`, infoNivel, snapshotAcordeActual(ac));
     render();
   }
 
@@ -641,7 +873,7 @@ export function EntrenamientoArmonicoApp({
     };
 
     const infoNivel = NIVELES_ARMONIA.find((n) => n.nivel === nivel) || NIVELES_ARMONIA[0];
-    registrarIntento(ev.exacta, `Construir ${ac.simbolo}`, infoNivel);
+    registrarIntento(ev.exacta, `Construir ${ac.simbolo}`, infoNivel, snapshotAcordeActual(ac));
     render();
   }
 
@@ -678,7 +910,14 @@ export function EntrenamientoArmonicoApp({
     };
 
     const infoNivel = NIVELES_ARMONIA.find((n) => n.nivel === nivel) || NIVELES_ARMONIA[0];
-    registrarIntento(correcto, detalle, infoNivel);
+    registrarIntento(correcto, detalle, infoNivel, {
+      tipo: 'progresion',
+      nivel,
+      submodo: submodoProgresion,
+      plantillaId: ejercicioProg.plantilla.id,
+      tonalidadId: ejercicioProg.tonalidad.id,
+      indiceObjetivo: ejercicioProg.indiceObjetivo,
+    });
     render();
   }
 
@@ -727,6 +966,13 @@ export function EntrenamientoArmonicoApp({
       ev.exacta,
       `Completar ${ejercicioCompletar.pasos.map((p) => p.acorde.simbolo).join(' – ')}`,
       infoNivel,
+      {
+        tipo: 'completar',
+        nivel,
+        mostrarUltimo: ejercicioCompletar.mostrarUltimo ?? mostrarUltimoAcorde,
+        plantillaId: ejercicioCompletar.plantilla.id,
+        tonalidadId: ejercicioCompletar.tonalidad.id,
+      },
     );
     render();
   }
@@ -800,6 +1046,73 @@ export function EntrenamientoArmonicoApp({
         ),
       ),
     );
+  }
+
+  function crearTecladoVisual({ pcsActivos = [], rootPc = null, midisActivos = null, modo = 'acorde' } = {}) {
+    const midisSet = midisActivos ? new Set(midisActivos) : null;
+    const pcsSet = new Set(pcsActivos.map((pc) => mod12(pc)));
+
+    function claseTecla(tecla) {
+      if (modo === 'escala') {
+        if (rootPc !== null && tecla.pc === mod12(rootPc)) return 'is-root';
+        if (pcsSet.has(tecla.pc)) return 'is-scale';
+        return '';
+      }
+      if (midisSet) {
+        if (midisSet.has(tecla.midi)) return 'is-ok';
+        const algunaEnRango = Array.from(midisSet).some((m) => m >= 48 && m <= 72 && mod12(m) === tecla.pc);
+        if (!algunaEnRango && pcsSet.has(tecla.pc)) return 'is-ok';
+        return '';
+      }
+      if (pcsSet.has(tecla.pc)) return 'is-ok';
+      return '';
+    }
+
+    const wrap = h('div', { className: 'pkb-wrap is-mini' });
+    TECLAS_BLANCAS.forEach((t) => {
+      wrap.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `pkb-white ${claseTecla(t)}`,
+            title: t.nombre,
+            onClick: () => {
+              renderAvisoSilencio();
+              asegurarAudioListo().then((ok) => {
+                if (ok && !destruido) sonarNotaPiano(t.midi, 0.85, t.midi < 53 ? 2 : 1, { instrumento });
+              });
+            },
+          },
+          t.pc === 0 ? t.nombre : t.nombreCorto,
+        ),
+      );
+    });
+
+    TECLAS_NEGRAS.forEach((t) => {
+      const pct = (t.borde / TECLAS_BLANCAS.length) * 100;
+      wrap.appendChild(
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `pkb-black ${claseTecla(t)}`,
+            title: t.nombre,
+            style: { left: `${pct}%` },
+            onClick: (e) => {
+              e.stopPropagation();
+              renderAvisoSilencio();
+              asegurarAudioListo().then((ok) => {
+                if (ok && !destruido) sonarNotaPiano(t.midi, 0.85, t.midi < 53 ? 2 : 1, { instrumento });
+              });
+            },
+          },
+          t.etiqueta,
+        ),
+      );
+    });
+
+    return h('div', { className: 'pkb-scroll' }, wrap);
   }
 
   function crearTecladoInteractivo() {
@@ -879,7 +1192,8 @@ export function EntrenamientoArmonicoApp({
   function renderAreaAcordes() {
     if (!ejercicioAcorde) return h('div', null);
     const ac = ejercicioAcorde.acorde;
-    const revelar = submodoAcordes === 'construir' ? Boolean(evalConstruccion) : Boolean(resultadoAcorde);
+    const revelar = Boolean(resultadoAcorde) || (submodoAcordes === 'construir' && Boolean(evalConstruccion));
+    const mostrarPartituraSolucion = Boolean(resultadoAcorde);
     const contPartitura = h('div', { className: 'card-white', style: { padding: '0.75rem' } });
 
     const submodoBar = h(
@@ -896,7 +1210,12 @@ export function EntrenamientoArmonicoApp({
             onClick: () => {
               if (submodoAcordes === 'reconocer') return;
               submodoAcordes = 'reconocer';
-              nuevoEjercicioAcorde({ acordeForzado: origenProgresion ? ac : null, contextoOrigen: origenProgresion });
+              // Mantiene siempre el mismo acorde al alternar entre Reconocer y Construir
+              nuevoEjercicioAcorde({
+                acordeForzado: ac,
+                contextoOrigen: origenProgresion,
+                registrarEnHistorial: false,
+              });
             },
           },
           icono('Headphones', 14),
@@ -910,7 +1229,12 @@ export function EntrenamientoArmonicoApp({
             onClick: () => {
               if (submodoAcordes === 'construir') return;
               submodoAcordes = 'construir';
-              nuevoEjercicioAcorde({ acordeForzado: origenProgresion ? ac : null, contextoOrigen: origenProgresion });
+              // Mantiene siempre el mismo acorde al alternar entre Reconocer y Construir
+              nuevoEjercicioAcorde({
+                acordeForzado: ac,
+                contextoOrigen: origenProgresion,
+                registrarEnHistorial: false,
+              });
             },
           },
           icono('Keyboard', 14),
@@ -926,11 +1250,12 @@ export function EntrenamientoArmonicoApp({
             type: 'button',
             className: `btn btn-sm ${permitirInversiones ? 'btn-amber' : 'btn-outline'}`,
             onClick: () => {
+              inversionManual = true;
               permitirInversiones = !permitirInversiones;
               nuevoEjercicioAcorde();
             },
           },
-          h('span', null, permitirInversiones ? 'Inversiones: Sí' : 'Inversiones: No'),
+          h('span', null, permitirInversiones ? 'Inversiones y barra (C/G): Sí' : 'Inversiones y barra (C/G): No'),
         ),
         h(
           'select',
@@ -1013,7 +1338,18 @@ export function EntrenamientoArmonicoApp({
         {
           type: 'button',
           className: 'btn btn-outline btn-sm',
-          onClick: () => nuevoEjercicioAcorde({ autoReproducir: submodoAcordes === 'reconocer' }),
+          disabled: indiceHistorialAcorde <= 0,
+          onClick: irAcordeAnterior,
+        },
+        icono('ArrowLeft', 14),
+        h('span', null, 'Anterior'),
+      ),
+      h(
+        'button',
+        {
+          type: 'button',
+          className: 'btn btn-outline btn-sm',
+          onClick: irAcordeSiguiente,
         },
         icono('Shuffle', 14),
         h('span', null, 'Siguiente acorde'),
@@ -1239,29 +1575,93 @@ export function EntrenamientoArmonicoApp({
       );
     }
 
-    if (mostrarPartitura && (revelar || submodoAcordes === 'construir')) {
-      cuerpo.appendChild(contPartitura);
-      dibujarPartituraGranPentagrama(contPartitura, [ac], {
-        etiquetaSuperior: `${ac.simbolo} · ${ac.nombreCompleto}`,
-      });
-    } else if (mostrarPartitura) {
-      cuerpo.appendChild(
-        h(
-          'div',
-          { className: 'harmony-explain-card' },
+    // Mostrar pentagrama cuando se pide con "Ver partitura" (sin duplicar si ya hay solución visible)
+    if (mostrarPartitura && !mostrarPartituraSolucion) {
+      if (revelar || submodoAcordes === 'construir') {
+        cuerpo.appendChild(contPartitura);
+        dibujarPartituraGranPentagrama(contPartitura, [ac], {
+          etiquetaSuperior: `${ac.simbolo} · ${ac.nombreCompleto}`,
+        });
+      } else {
+        cuerpo.appendChild(
           h(
-            'p',
-            { className: 'text-xs-muted', style: { margin: 0 } },
-            'La partitura se mostrará al comprobar o ver la solución.',
+            'div',
+            { className: 'harmony-explain-card' },
+            h(
+              'p',
+              { className: 'text-xs-muted', style: { margin: 0 } },
+              'La partitura se mostrará al comprobar o ver la solución.',
+            ),
           ),
-        ),
-      );
+        );
+      }
     }
 
     if (resultadoAcorde) {
       const claseCard = resultadoAcorde.esSolucion
         ? 'harmony-explain-card'
         : `harmony-explain-card ${resultadoAcorde.correcto ? 'is-ok' : 'is-warn'}`;
+
+      const staffSolucionAcorde = h('div', { className: 'scale-viz-card' });
+      const tecladoAcordeSolucion = crearTecladoVisual({
+        pcsActivos: ac.pitchClasses,
+        midisActivos: ac.midis,
+        modo: 'acorde',
+      });
+
+      const escala = construirEscalaDeAcorde(ac);
+      const staffEscalaDiv = h('div', { style: { width: '100%' } });
+      const tecladoEscala = crearTecladoVisual({
+        pcsActivos: escala.pitchClasses,
+        rootPc: escala.rootPc,
+        modo: 'escala',
+      });
+
+      const escalaCard = h(
+        'div',
+        { className: 'scale-viz-card', style: { marginTop: '0.75rem' } },
+        h(
+          'div',
+          { className: 'flex-between', style: { flexWrap: 'wrap', gap: '0.5rem' } },
+          h(
+            'div',
+            null,
+            h(
+              'div',
+              { style: { fontWeight: '700', fontSize: '0.9rem', color: 'var(--stone-900)' } },
+              `Escala asociada: ${escala.nombre}`,
+            ),
+            h(
+              'div',
+              { className: 'text-xs-muted', style: { marginTop: '0.1rem' } },
+              escala.notas.map((n) => n.label).join(' – '),
+            ),
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'btn btn-amber btn-sm',
+              onClick: () => {
+                detenerTodoAudio();
+                renderAvisoSilencio();
+                reproducirAcordePiano(escala.midis, {
+                  duracionSeg: 0.55,
+                  arpegiar: true,
+                  pasoArpSeg: 0.25,
+                  descendente: false,
+                  instrumento,
+                });
+              },
+            },
+            icono('Play', 13),
+            h('span', null, 'Escuchar escala'),
+          ),
+        ),
+        staffEscalaDiv,
+        tecladoEscala,
+      );
+
       cuerpo.appendChild(
         h(
           'div',
@@ -1280,7 +1680,23 @@ export function EntrenamientoArmonicoApp({
           h('ul', { className: 'harmony-explain-list' }, ...ac.explicacion.map((linea) => h('li', null, linea))),
           h(
             'div',
-            { className: 'flex-row', style: { gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.8rem' } },
+            { className: 'stack-sm', style: { marginTop: '0.8rem' } },
+            staffSolucionAcorde,
+            h(
+              'div',
+              { className: 'scale-viz-card' },
+              h(
+                'div',
+                { style: { fontWeight: '700', fontSize: '0.84rem', color: 'var(--stone-800)' } },
+                `Posición en teclado (${ac.simbolo})`,
+              ),
+              tecladoAcordeSolucion,
+            ),
+          ),
+          escalaCard,
+          h(
+            'div',
+            { className: 'flex-row', style: { gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.85rem' } },
             submodoAcordes === 'reconocer'
               ? h(
                   'button',
@@ -1289,7 +1705,11 @@ export function EntrenamientoArmonicoApp({
                     className: 'btn btn-outline btn-sm',
                     onClick: () => {
                       submodoAcordes = 'construir';
-                      nuevoEjercicioAcorde({ acordeForzado: ac, contextoOrigen: origenProgresion });
+                      nuevoEjercicioAcorde({
+                        acordeForzado: ac,
+                        contextoOrigen: origenProgresion,
+                        registrarEnHistorial: false,
+                      });
                     },
                   },
                   icono('Keyboard', 14),
@@ -1301,7 +1721,7 @@ export function EntrenamientoArmonicoApp({
               {
                 type: 'button',
                 className: 'btn btn-dark btn-sm',
-                onClick: () => nuevoEjercicioAcorde({ autoReproducir: submodoAcordes === 'reconocer' }),
+                onClick: irAcordeSiguiente,
               },
               icono('ArrowRight', 14),
               h('span', null, 'Siguiente acorde'),
@@ -1309,6 +1729,11 @@ export function EntrenamientoArmonicoApp({
           ),
         ),
       );
+
+      dibujarPartituraGranPentagrama(staffSolucionAcorde, [ac], {
+        etiquetaSuperior: `${ac.simbolo} · ${ac.nombreCompleto}`,
+      });
+      dibujarPartituraEscala(staffEscalaDiv, escala);
     }
 
     return h('div', { className: 'stack-md' }, submodoBar, bannerOrigen, cuerpo);
@@ -1398,6 +1823,7 @@ export function EntrenamientoArmonicoApp({
     if (!ejercicioProg) return h('div', null);
     const esReconocer = submodoProgresion === 'reconocer';
     const revelar = Boolean(resultadoProg);
+    const mostrarPartituraAhora = Boolean(revelar || (mostrarPartitura && !esReconocer));
     const contPartitura = h('div', { className: 'card-white', style: { padding: '0.75rem' } });
 
     const submodoBar = h(
@@ -1494,12 +1920,15 @@ export function EntrenamientoArmonicoApp({
           { id: 'prog-tonica-indicator', className: 'text-xs-muted', style: { minHeight: '1.1rem', color: 'var(--amber-800)', fontWeight: '600' } },
           indiceAcordeSonando === -2
             ? 'Sonando acorde de tónica de referencia...'
-            : 'Pulsa cualquier recuadro para escuchar ese acorde suelto.',
+            : !esReconocer
+              ? 'Pulsa cualquier acorde para escucharlo y verlo en pentagrama.'
+              : 'Pulsa cualquier recuadro para escuchar ese acorde suelto.',
         ),
       ),
       barraAudio,
     );
 
+    const staffsInlinePorMontar = [];
     const slotsGrid = h(
       'div',
       { className: 'prog-slots' },
@@ -1510,9 +1939,15 @@ export function EntrenamientoArmonicoApp({
 
         const mostrarSimbolo = !esReconocer || revelar;
         const mainTxt = mostrarSimbolo ? paso.acorde.simbolo : `Acorde ${idx + 1}`;
-        const subTxt = revelar ? paso.romano : !esReconocer && idx === ejercicioProg.indiceObjetivo ? '¿Función?' : 'Escuchar';
+        const subTxt = revelar
+          ? paso.romano
+          : !esReconocer && idx === ejercicioProg.indiceObjetivo
+            ? '¿Función?'
+            : !esReconocer
+              ? 'Ver / escuchar'
+              : 'Escuchar';
 
-        return h(
+        const btnSlot = h(
           'button',
           {
             type: 'button',
@@ -1522,6 +1957,9 @@ export function EntrenamientoArmonicoApp({
               detenerTodoAudio();
               renderAvisoSilencio();
               indiceAcordeSonando = idx;
+              if (!esReconocer) {
+                slotStaffAnalizar = idx;
+              }
               actualizarClasesSlotsSonando();
               reproducirAcordePiano(paso.acorde.midis, {
                 duracionSeg: 1.5,
@@ -1534,12 +1972,26 @@ export function EntrenamientoArmonicoApp({
                   }
                 },
               });
+              if (!esReconocer) {
+                render();
+              }
             },
           },
           h('span', { className: 'prog-slot-index' }, `Compás ${idx + 1}`),
           h('span', { className: 'prog-slot-main' }, mainTxt),
           h('span', { className: 'prog-slot-sub' }, subTxt),
         );
+
+        if (!esReconocer) {
+          let staffEl = null;
+          if (slotStaffAnalizar === idx) {
+            staffEl = h('div', { className: 'prog-slot-staff' });
+            staffsInlinePorMontar.push({ el: staffEl, acorde: paso.acorde });
+          }
+          return h('div', { className: 'prog-slot-cell' }, btnSlot, staffEl);
+        }
+
+        return btnSlot;
       }),
     );
 
@@ -1603,22 +2055,26 @@ export function EntrenamientoArmonicoApp({
         )
       : null;
 
-    const seccionPartitura = mostrarPartitura
-      ? revelar || !esReconocer
-        ? contPartitura
-        : h(
+    const seccionPartitura = mostrarPartituraAhora
+      ? contPartitura
+      : mostrarPartitura
+        ? h(
             'div',
             { className: 'harmony-explain-card' },
             h('p', { className: 'text-xs-muted', style: { margin: 0 } }, 'La partitura se mostrará al comprobar o ver la solución.'),
           )
-      : null;
+        : null;
 
-    if (mostrarPartitura && (revelar || !esReconocer)) {
+    if (mostrarPartituraAhora) {
       dibujarPartituraGranPentagrama(
         contPartitura,
         ejercicioProg.pasos.map((p) => p.acorde),
         { etiquetaSuperior: `${ejercicioProg.tonalidad.nombre}${revelar ? ` · ${ejercicioProg.plantilla.nombre}` : ''}` },
       );
+    }
+
+    for (const s of staffsInlinePorMontar) {
+      dibujarPartituraGranPentagrama(s.el, [s.acorde], { etiquetaSuperior: null, compacto: true });
     }
 
     const analisisCard = revelar
@@ -1669,6 +2125,7 @@ export function EntrenamientoArmonicoApp({
     if (!ejercicioCompletar) return h('div', null);
     const ej = ejercicioCompletar;
     const revelar = Boolean(resultadoCompletar);
+    const mostrarUltimo = ej.mostrarUltimo !== undefined ? ej.mostrarUltimo : mostrarUltimoAcorde;
     const contPartitura = h('div', { className: 'card-white', style: { padding: '0.75rem' } });
 
     const topBar = h(
@@ -1677,6 +2134,33 @@ export function EntrenamientoArmonicoApp({
       h(
         'div',
         { className: 'flex-row', style: { gap: '0.45rem', flexWrap: 'wrap' } },
+        h(
+          'button',
+          {
+            type: 'button',
+            className: `btn btn-sm ${mostrarUltimo ? 'btn-outline' : 'btn-amber'}`,
+            onClick: () => {
+              mostrarUltimoAcorde = !mostrarUltimoAcorde;
+              ejercicioCompletar = actualizarHuecosCompletar(ejercicioCompletar, mostrarUltimoAcorde);
+              const permitidos = new Set(ejercicioCompletar.indicesHueco);
+              const nuevas = {};
+              for (const [k, v] of Object.entries(seleccionesCompletar)) {
+                if (permitidos.has(Number(k))) nuevas[k] = v;
+              }
+              if (!mostrarUltimoAcorde) {
+                delete nuevas[ejercicioCompletar.pasos.length - 1];
+              }
+              seleccionesCompletar = nuevas;
+              evalCompletar = null;
+              resultadoCompletar = null;
+              const primerVacio = ejercicioCompletar.indicesHueco.find((i) => !seleccionesCompletar[i]);
+              slotActivoCompletar = primerVacio ?? ejercicioCompletar.indicesHueco[0] ?? 1;
+              render();
+            },
+          },
+          icono(mostrarUltimo ? 'Eye' : 'EyeOff', 14),
+          h('span', null, mostrarUltimo ? 'Último acorde: Visible' : 'Último acorde: Oculto'),
+        ),
         h(
           'button',
           {
@@ -1718,7 +2202,8 @@ export function EntrenamientoArmonicoApp({
           className: 'btn btn-outline btn-sm',
           onClick: () => {
             const midisSeq = ej.pasos.map((p, idx) => {
-              if (idx === 0 || idx === ej.pasos.length - 1) return p.acorde.midis;
+              const esFijo = idx === 0 || (mostrarUltimo && idx === ej.pasos.length - 1);
+              if (esFijo) return p.acorde.midis;
               return seleccionesCompletar[idx]?.acorde?.midis || [];
             });
             reproducirListaAcordes(midisSeq, ej.tonicaRef.midis, false);
@@ -1750,17 +2235,19 @@ export function EntrenamientoArmonicoApp({
         h(
           'div',
           { className: 'text-xs-muted', style: { fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.04em' } },
-          `${ej.tonalidad.nombre} · ${ej.pasos.length} acordes (${ej.indicesHueco.length} ${ej.indicesHueco.length === 1 ? 'hueco' : 'huecos'})`,
+          `${ej.tonalidad.nombre} · ${ej.pasos.length} acordes (${ej.indicesHueco.length} ${ej.indicesHueco.length === 1 ? 'hueco' : 'huecos'}) · ${mostrarUltimo ? 'Inicio y final dados' : 'Inicio dado · Último oculto'}`,
         ),
         h(
           'div',
           { className: 'harmony-chord-hero', style: { fontSize: 'clamp(1.18rem, 2.3vw, 1.55rem)' } },
-          'Completa los acordes intermedios',
+          mostrarUltimo ? 'Completa los acordes intermedios' : 'Completa los acordes restantes (incluido el final)',
         ),
         h(
           'div',
           { id: 'prog-tonica-indicator', className: 'text-xs-muted', style: { minHeight: '1.1rem', color: 'var(--amber-800)', fontWeight: '600' } },
-          'Pulsa un hueco intermedio para seleccionarlo y escuchar su acorde objetivo.',
+          mostrarUltimo
+            ? 'Pulsa un hueco intermedio para seleccionarlo y escuchar su acorde objetivo.'
+            : 'Pulsa cualquier hueco pendiente para seleccionarlo y escuchar su acorde objetivo.',
         ),
       ),
       barraAudio,
@@ -1770,7 +2257,7 @@ export function EntrenamientoArmonicoApp({
       'div',
       { className: 'prog-slots' },
       ...ej.pasos.map((paso, idx) => {
-        const esFijo = idx === 0 || idx === ej.pasos.length - 1;
+        const esFijo = idx === 0 || (mostrarUltimo && idx === ej.pasos.length - 1);
         const elegido = seleccionesCompletar[idx];
         const evSlot = evalCompletar?.porSlot?.[idx];
         const clases = ['prog-slot'];
@@ -1801,6 +2288,8 @@ export function EntrenamientoArmonicoApp({
               ? 'Escuchar / cambiar'
               : 'Elegir acorde';
 
+        const slotLabel = idx === 0 ? 'Inicio' : idx === ej.pasos.length - 1 ? 'Final' : `Hueco ${idx}`;
+
         return h(
           'button',
           {
@@ -1829,12 +2318,15 @@ export function EntrenamientoArmonicoApp({
               render();
             },
           },
-          h('span', { className: 'prog-slot-index' }, esFijo ? (idx === 0 ? 'Inicio' : 'Final') : `Hueco ${idx}`),
+          h('span', { className: 'prog-slot-index' }, slotLabel),
           h('span', { className: 'prog-slot-main' }, mainTxt),
           h('span', { className: 'prog-slot-sub' }, subTxt),
         );
       }),
     );
+
+    const etiquetaSlotActivo =
+      slotActivoCompletar === ej.pasos.length - 1 ? 'final' : `hueco ${slotActivoCompletar}`;
 
     const bancoEl = !revelar
       ? h(
@@ -1846,7 +2338,7 @@ export function EntrenamientoArmonicoApp({
             h(
               'p',
               { className: 'font-display', style: { fontSize: '0.88rem', fontWeight: '700', margin: 0 } },
-              `Banco de acordes (rellenando hueco ${slotActivoCompletar})`,
+              `Banco de acordes (rellenando ${etiquetaSlotActivo})`,
             ),
             h(
               'button',
@@ -1911,17 +2403,17 @@ export function EntrenamientoArmonicoApp({
         )
       : null;
 
-    const seccionPartitura = mostrarPartitura
-      ? revelar
-        ? contPartitura
-        : h(
+    const seccionPartitura = revelar
+      ? contPartitura
+      : mostrarPartitura
+        ? h(
             'div',
             { className: 'harmony-explain-card' },
             h('p', { className: 'text-xs-muted', style: { margin: 0 } }, 'La partitura completa se mostrará al comprobar o ver la solución.'),
           )
-      : null;
+        : null;
 
-    if (mostrarPartitura && revelar) {
+    if (revelar) {
       dibujarPartituraGranPentagrama(
         contPartitura,
         ej.pasos.map((p) => p.acorde),
@@ -2068,7 +2560,7 @@ export function EntrenamientoArmonicoApp({
           },
         },
         h('span', { className: 'harmony-area-title' }, '3. Completar progresión'),
-        h('span', { className: 'harmony-area-sub' }, 'Primer y último acorde dados; rellena los de en medio'),
+        h('span', { className: 'harmony-area-sub' }, 'Rellena los acordes intermedios (o también el final)'),
       ),
     );
 
@@ -2084,6 +2576,9 @@ export function EntrenamientoArmonicoApp({
             onClick: () => {
               if (nivel === n.nivel) return;
               nivel = n.nivel;
+              if (!inversionManual) {
+                permitirInversiones = nivel >= 2;
+              }
               if (area === 'acordes') nuevoEjercicioAcorde();
               else if (area === 'progresiones') nuevoEjercicioProgresion();
               else nuevoEjercicioCompletar();
@@ -2109,8 +2604,10 @@ export function EntrenamientoArmonicoApp({
 
   // Inicializar ejercicios iniciales en las 3 áreas
   ejercicioAcorde = generarEjercicioAcorde({ nivel, submodo: submodoAcordes, permitirInversiones });
+  historialAcordes = [{ acorde: ejercicioAcorde.acorde, nivel, permitirInversiones }];
+  indiceHistorialAcorde = 0;
   ejercicioProg = generarEjercicioProgresion({ nivel, submodo: submodoProgresion });
-  ejercicioCompletar = generarEjercicioCompletar({ nivel });
+  ejercicioCompletar = generarEjercicioCompletar({ nivel, mostrarUltimo: mostrarUltimoAcorde });
   slotActivoCompletar = ejercicioCompletar.indicesHueco[0] ?? 1;
   renderEstadoPiano();
   render();

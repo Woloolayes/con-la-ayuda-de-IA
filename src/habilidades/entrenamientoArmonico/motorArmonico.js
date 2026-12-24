@@ -15,31 +15,30 @@
  */
 
 // Motor generativo de armonía tonal, jazz, acordes extendidos y modulaciones.
-// Nomenclatura inglesa (C, D, E, F, G, A, B) en todo el módulo.
-// Sin bancos estáticos de ejercicios: construye acordes, voicings, distractores
-// del mismo número de acordes, análisis funcional y explicaciones en tiempo real.
+// Nomenclatura inglesa (C, D, E, F, G, A, B) con símbolo bemol musical real (♭).
+// Las claves internas de VexFlow (vexKey / vexAcc) mantienen ASCII ('b', '#').
 
 const LETRAS_DIATONICAS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const SEMIS_NATURALES = [0, 2, 4, 5, 7, 9, 11];
 
 const NOMBRES_PC_SOST = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const NOMBRES_PC_BEM = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const NOMBRES_PC_BEM = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
 
-// Catálogo de fundamentales con ortografía limpia (nomenclatura inglesa)
+// Catálogo de fundamentales con ortografía limpia (nomenclatura inglesa y bemol real ♭)
 export const FUNDAMENTALES = [
   { letra: 0, alt: 0, label: 'C' },
   { letra: 0, alt: 1, label: 'C#' },
-  { letra: 1, alt: -1, label: 'Db' },
+  { letra: 1, alt: -1, label: 'D♭' },
   { letra: 1, alt: 0, label: 'D' },
-  { letra: 2, alt: -1, label: 'Eb' },
+  { letra: 2, alt: -1, label: 'E♭' },
   { letra: 2, alt: 0, label: 'E' },
   { letra: 3, alt: 0, label: 'F' },
   { letra: 3, alt: 1, label: 'F#' },
-  { letra: 4, alt: -1, label: 'Gb' },
+  { letra: 4, alt: -1, label: 'G♭' },
   { letra: 4, alt: 0, label: 'G' },
-  { letra: 5, alt: -1, label: 'Ab' },
+  { letra: 5, alt: -1, label: 'A♭' },
   { letra: 5, alt: 0, label: 'A' },
-  { letra: 6, alt: -1, label: 'Bb' },
+  { letra: 6, alt: -1, label: 'B♭' },
   { letra: 6, alt: 0, label: 'B' },
 ];
 
@@ -50,9 +49,9 @@ export const TONALIDADES_ARMONIA = [
   { id: 'A_maj', fundamental: FUNDAMENTALES[11], modo: 'mayor', vexKey: 'A', nombre: 'A Major' },
   { id: 'E_maj', fundamental: FUNDAMENTALES[5], modo: 'mayor', vexKey: 'E', nombre: 'E Major' },
   { id: 'F_maj', fundamental: FUNDAMENTALES[6], modo: 'mayor', vexKey: 'F', nombre: 'F Major' },
-  { id: 'Bb_maj', fundamental: FUNDAMENTALES[12], modo: 'mayor', vexKey: 'Bb', nombre: 'Bb Major' },
-  { id: 'Eb_maj', fundamental: FUNDAMENTALES[4], modo: 'mayor', vexKey: 'Eb', nombre: 'Eb Major' },
-  { id: 'Ab_maj', fundamental: FUNDAMENTALES[10], modo: 'mayor', vexKey: 'Ab', nombre: 'Ab Major' },
+  { id: 'Bb_maj', fundamental: FUNDAMENTALES[12], modo: 'mayor', vexKey: 'Bb', nombre: 'B♭ Major' },
+  { id: 'Eb_maj', fundamental: FUNDAMENTALES[4], modo: 'mayor', vexKey: 'Eb', nombre: 'E♭ Major' },
+  { id: 'Ab_maj', fundamental: FUNDAMENTALES[10], modo: 'mayor', vexKey: 'Ab', nombre: 'A♭ Major' },
   { id: 'A_min', fundamental: FUNDAMENTALES[11], modo: 'menor', vexKey: 'Am', nombre: 'A Minor' },
   { id: 'E_min', fundamental: FUNDAMENTALES[5], modo: 'menor', vexKey: 'Em', nombre: 'E Minor' },
   { id: 'D_min', fundamental: FUNDAMENTALES[3], modo: 'menor', vexKey: 'Dm', nombre: 'D Minor' },
@@ -62,25 +61,25 @@ export const TONALIDADES_ARMONIA = [
   { id: 'B_min', fundamental: FUNDAMENTALES[13], modo: 'menor', vexKey: 'Bm', nombre: 'B Minor' },
 ];
 
-// 6 niveles progresivos con un Nivel 1 muy accesible para empezar
+// 6 niveles progresivos con un Nivel 1 muy accesible
 export const NIVELES_ARMONIA = [
   {
     nivel: 1,
     titulo: 'Nivel 1 · Iniciación',
     etiquetaCorta: 'M · m · I–IV–V',
-    resumen: 'Solo acordes mayores y menores. Progresiones muy sencillas de 3 acordes (I, IV, V).',
+    resumen: 'Solo acordes mayores y menores. Progresiones sencillas de 3 acordes (I, IV, V).',
   },
   {
     nivel: 2,
-    titulo: 'Nivel 2 · Tríadas completas',
-    etiquetaCorta: 'M · m · ° · +',
-    resumen: 'Añade disminuida y aumentada. Progresiones diatónicas de 3 y 4 acordes.',
+    titulo: 'Nivel 2 · Tríadas, sus y barra',
+    etiquetaCorta: 'M · m · ° · + · sus · C/G',
+    resumen: 'Añade disminuida, aumentada, sus2/sus4 e inversiones/acordes con barra. Progresiones de 3 y 4 acordes.',
   },
   {
     nivel: 3,
-    titulo: 'Nivel 3 · Séptimas y sus.',
-    etiquetaCorta: 'sus · 6 · maj7 · 7 · m7',
-    resumen: 'Suspensiones, sextas y séptimas; enlaces diatónicos y modo menor (3 y 4 acordes).',
+    titulo: 'Nivel 3 · Séptimas y color',
+    etiquetaCorta: '6 · maj7 · 7 · m7 · C/E',
+    resumen: 'Sextas y séptimas diatónicas, enlaces con inversiones y modo menor (3 y 4 acordes).',
   },
   {
     nivel: 4,
@@ -98,11 +97,222 @@ export const NIVELES_ARMONIA = [
     nivel: 6,
     titulo: 'Nivel 6 · Avanzado y mod.',
     etiquetaCorta: 'alt · híbridos · mod.',
-    resumen: 'Acordes alterados, cuartales, slash y modulaciones reales con pivote (4 a 6 acordes).',
+    resumen: 'Acordes alterados, cuartales, slash híbridos y modulaciones reales con pivote (4 y 5 acordes).',
   },
 ];
 
-// Especificación de especies de acordes con intervalos exactos
+// Definición precisa de escalas asociadas para dibujarlas en pentagrama y teclado
+const ESCALAS_DEFINICION = {
+  jonica: {
+    nombre: 'Escala Mayor (Jónica)',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 11 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  eolica: {
+    nombre: 'Menor natural (Eólica)',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 3 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 8 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  dorica: {
+    nombre: 'Dórica',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 3 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  mixolidia: {
+    nombre: 'Mixolidia',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  lidia: {
+    nombre: 'Lidia',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 6 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 11 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  locria: {
+    nombre: 'Locria',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 1 },
+      { grado: 2, semis: 3 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 6 },
+      { grado: 5, semis: 8 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  tonos_enteros: {
+    nombre: 'Tonos enteros',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 6 },
+      { grado: 4, semis: 8 },
+      { grado: 5, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  menor_melodica: {
+    nombre: 'Menor melódica',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 3 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 11 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  lidia_aumentada: {
+    nombre: 'Lidia aumentada',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 6 },
+      { grado: 4, semis: 8 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 11 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  lidia_dominante: {
+    nombre: 'Lidia dominante',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 6 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  disminuida_st_t: {
+    nombre: 'Disminuida (ST–T)',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 1 },
+      { grado: 2, semis: 3 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 6 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  disminuida_t_st: {
+    nombre: 'Disminuida (T–ST)',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 3 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 6 },
+      { grado: 5, semis: 8 },
+      { grado: 6, semis: 9 },
+      { grado: 6, semis: 11 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  mixolidia_b9_b13: {
+    nombre: 'Mixolidia ♭9♭13',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 1 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 8 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  mixolidia_b13: {
+    nombre: 'Mixolidia ♭13',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 3, semis: 5 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 8 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  alterada: {
+    nombre: 'Alterada (Superlocria)',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 1 },
+      { grado: 1, semis: 3 },
+      { grado: 2, semis: 4 },
+      { grado: 4, semis: 6 },
+      { grado: 5, semis: 8 },
+      { grado: 6, semis: 10 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+  pentatonica_mayor: {
+    nombre: 'Pentatónica mayor',
+    pasos: [
+      { grado: 0, semis: 0 },
+      { grado: 1, semis: 2 },
+      { grado: 2, semis: 4 },
+      { grado: 4, semis: 7 },
+      { grado: 5, semis: 9 },
+      { grado: 7, semis: 12 },
+    ],
+  },
+};
+
+// Especificación de especies de acordes con intervalos exactos y escala asociada
 export const TIPOS_ACORDE = {
   maj: {
     id: 'maj',
@@ -112,6 +322,7 @@ export const TIPOS_ACORDE = {
     familia: 'Tríada consonante',
     color: 'Luminoso, estable y resuelto',
     escala: 'Jónica (Major)',
+    escalaId: 'jonica',
     funcionTipica: 'I, IV o V en mayor; III, VI o V en menor armónico',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -127,6 +338,7 @@ export const TIPOS_ACORDE = {
     familia: 'Tríada consonante',
     color: 'Oscuro, recogido o melancólico',
     escala: 'Eólica / Dórica',
+    escalaId: 'eolica',
     funcionTipica: 'i, iv en menor; ii, iii o vi en mayor',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -141,7 +353,8 @@ export const TIPOS_ACORDE = {
     sufijo: '°',
     familia: 'Tríada tensa',
     color: 'Inestable y contraído (contiene un tritono)',
-    escala: 'Locria / Disminuida T-ST',
+    escala: 'Locria / Disminuida T–ST',
+    escalaId: 'locria',
     funcionTipica: 'vii° en mayor/menor o ii° en menor',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -157,6 +370,7 @@ export const TIPOS_ACORDE = {
     familia: 'Tríada simétrica',
     color: 'Etéreo, suspendido e inquieto',
     escala: 'Tonos enteros / Lidia aumentada',
+    escalaId: 'tonos_enteros',
     funcionTipica: 'III+ en menor armónico o dominante de paso (V+)',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -166,12 +380,13 @@ export const TIPOS_ACORDE = {
   },
   sus2: {
     id: 'sus2',
-    nivelMin: 3,
+    nivelMin: 2,
     nombre: 'Suspendida 2ª',
     sufijo: 'sus2',
     familia: 'Acorde suspendido',
     color: 'Abierto, sin tercera definida',
     escala: 'Mayor / Mixolidia',
+    escalaId: 'jonica',
     funcionTipica: 'Variante expresiva de I, IV o V',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -181,12 +396,13 @@ export const TIPOS_ACORDE = {
   },
   sus4: {
     id: 'sus4',
-    nivelMin: 3,
+    nivelMin: 2,
     nombre: 'Suspendida 4ª',
     sufijo: 'sus4',
     familia: 'Acorde suspendido',
     color: 'Tensión limpia que suele resolver en la 3ª',
     escala: 'Mixolidia / Mayor',
+    escalaId: 'mixolidia',
     funcionTipica: 'Retardo armónico sobre V o I',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -202,6 +418,7 @@ export const TIPOS_ACORDE = {
     familia: 'Coloración diatónica',
     color: 'Cálido y relajado, muy usado en cadencias jazz/swing',
     escala: 'Jónica / Lidia',
+    escalaId: 'jonica',
     funcionTipica: 'Tónica (I6) o subdominante (IV6)',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -218,6 +435,7 @@ export const TIPOS_ACORDE = {
     familia: 'Coloración menor',
     color: 'Agridulce y elegante (contiene tritono entre 3m y 6M)',
     escala: 'Menor melódica / Dórica',
+    escalaId: 'menor_melodica',
     funcionTipica: 'Tónica menor jazz (im6) o subdominante menor (iv6)',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -234,7 +452,8 @@ export const TIPOS_ACORDE = {
     familia: 'Cuatríada diatónica',
     color: 'Soñador, reposado y luminoso',
     escala: 'Jónica / Lidia',
-    funcionTipica: 'Imaj7 o IVmaj7 en modo mayor; bVImaj7 en menor',
+    escalaId: 'jonica',
+    funcionTipica: 'Imaj7 o IVmaj7 en modo mayor; ♭VImaj7 en menor',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
@@ -250,6 +469,7 @@ export const TIPOS_ACORDE = {
     familia: 'Cuatríada dominante',
     color: 'Fuerte empuje de resolución por tritono (3M–7m)',
     escala: 'Mixolidia',
+    escalaId: 'mixolidia',
     funcionTipica: 'V7, dominantes secundarias (V7/X) o blues',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -266,6 +486,7 @@ export const TIPOS_ACORDE = {
     familia: 'Cuatríada diatónica',
     color: 'Suave, moderno y equilibrado',
     escala: 'Dórica / Eólica',
+    escalaId: 'dorica',
     funcionTipica: 'ii7, iii7, vi7 en mayor; i7, iv7 en menor',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -278,10 +499,11 @@ export const TIPOS_ACORDE = {
     id: 'm7b5',
     nivelMin: 4,
     nombre: 'Semidisminuido',
-    sufijo: 'm7b5',
+    sufijo: 'm7♭5',
     familia: 'Cuatríada tensa',
     color: 'Melancólico e inestable, puente clásico hacia menor',
-    escala: 'Locria / Locria nat2',
+    escala: 'Locria / Locria ♮2',
+    escalaId: 'locria',
     funcionTipica: 'iiø7 en menor o viiø7 en mayor',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -297,7 +519,8 @@ export const TIPOS_ACORDE = {
     sufijo: '°7',
     familia: 'Cuatríada simétrica',
     color: 'Dramático y simétrico (terceras menores apiladas)',
-    escala: 'Disminuida ST-T',
+    escala: 'Disminuida T–ST',
+    escalaId: 'disminuida_t_st',
     funcionTipica: 'vii°7 en menor armónico o acorde de paso cromático',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -314,6 +537,7 @@ export const TIPOS_ACORDE = {
     familia: 'Cuatríada cromática',
     color: 'Misterioso, cinematográfico y tenso',
     escala: 'Menor melódica / Menor armónica',
+    escalaId: 'menor_melodica',
     funcionTipica: 'Tónica menor expresiva o acorde de paso (i–im(maj7)–im7)',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -330,6 +554,7 @@ export const TIPOS_ACORDE = {
     familia: 'Cuatríada colorida',
     color: 'Expansivo, flotante y moderno',
     escala: 'Lidia aumentada (III de menor melódica)',
+    escalaId: 'lidia_aumentada',
     funcionTipica: 'IIImaj7#5 en menor melódica o tónica colorista',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -340,12 +565,13 @@ export const TIPOS_ACORDE = {
   },
   '7sus4': {
     id: '7sus4',
-    nivelMin: 4,
+    nivelMin: 3,
     nombre: 'Dominante 7ª sus4',
     sufijo: '7sus4',
     familia: 'Dominante suspendida',
     color: 'Brillante, contemporáneo y con tensión suave',
     escala: 'Mixolidia',
+    escalaId: 'mixolidia',
     funcionTipica: 'V7sus4 en pop, gospel y jazz modal',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -362,6 +588,7 @@ export const TIPOS_ACORDE = {
     familia: 'Extensión ligera',
     color: 'Brillante y abierto, sin la séptima',
     escala: 'Jónica / Lidia',
+    escalaId: 'jonica',
     funcionTipica: 'Iadd9 o IVadd9 en acústico y pop',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -378,6 +605,7 @@ export const TIPOS_ACORDE = {
     familia: 'Acorde extendido',
     color: 'Aterciopelado, sofisticado y sereno',
     escala: 'Jónica / Lidia',
+    escalaId: 'lidia',
     funcionTipica: 'Imaj9 o IVmaj9 en jazz y neo-soul',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -395,6 +623,7 @@ export const TIPOS_ACORDE = {
     familia: 'Acorde extendido',
     color: 'Bluesy, con empuje y cuerpo rico',
     escala: 'Mixolidia',
+    escalaId: 'mixolidia',
     funcionTipica: 'V9 en jazz, funk y blues',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -412,6 +641,7 @@ export const TIPOS_ACORDE = {
     familia: 'Acorde extendido',
     color: 'Profundo, cálido y expresivo',
     escala: 'Dórica',
+    escalaId: 'dorica',
     funcionTipica: 'ii9 o i9 en jazz, bossa y R&B',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -429,6 +659,7 @@ export const TIPOS_ACORDE = {
     familia: 'Jazz clásico',
     color: 'Luminoso, abierto y sin tritono',
     escala: 'Pentatónica mayor / Lidia',
+    escalaId: 'pentatonica_mayor',
     funcionTipica: 'Acorde final de tónica en jazz y bossa nova',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -446,6 +677,7 @@ export const TIPOS_ACORDE = {
     familia: 'Jazz / Lidio',
     color: 'Flotante, brillante y espacial',
     escala: 'Lidia',
+    escalaId: 'lidia',
     funcionTipica: 'IVmaj7#11 o tónica lidia contemporánea',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -463,6 +695,7 @@ export const TIPOS_ACORDE = {
     familia: 'Acorde extendido',
     color: 'Espacioso y modal (con sabor cuartal)',
     escala: 'Dórica',
+    escalaId: 'dorica',
     funcionTipica: 'ii11 o tónica de jazz modal',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -481,6 +714,7 @@ export const TIPOS_ACORDE = {
     familia: 'Acorde extendido',
     color: 'Pleno, brillante y muy idiomático en swing',
     escala: 'Mixolidia',
+    escalaId: 'mixolidia',
     funcionTipica: 'V13 resolviendo a Imaj9',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -493,18 +727,19 @@ export const TIPOS_ACORDE = {
   '7b9': {
     id: '7b9',
     nivelMin: 5,
-    nombre: 'Dominante 7b9',
-    sufijo: '7b9',
+    nombre: 'Dominante 7♭9',
+    sufijo: '7♭9',
     familia: 'Dominante alterada',
     color: 'Alta tensión dramática (contiene un °7 desde la 3ª)',
-    escala: 'Disminuida ST-T / Mixolidia b9b13',
-    funcionTipica: 'V7b9 hacia acorde menor (i)',
+    escala: 'Disminuida ST–T / Mixolidia ♭9♭13',
+    escalaId: 'mixolidia_b9_b13',
+    funcionTipica: 'V7♭9 hacia acorde menor (i)',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
       { grado: 4, semis: 7, etiqueta: '5J' },
       { grado: 6, semis: 10, etiqueta: '7m' },
-      { grado: 8, semis: 13, etiqueta: 'b9' },
+      { grado: 8, semis: 13, etiqueta: '♭9' },
     ],
   },
   '7sharp9': {
@@ -514,7 +749,8 @@ export const TIPOS_ACORDE = {
     sufijo: '7#9',
     familia: 'Dominante alterada',
     color: 'Fricción intensa entre 3M y #9 (muy funk/jazz)',
-    escala: 'Alterada / Disminuida ST-T',
+    escala: 'Alterada / Disminuida ST–T',
+    escalaId: 'disminuida_st_t',
     funcionTipica: 'V7#9 hacia menor o tónica blues-rock',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -532,7 +768,8 @@ export const TIPOS_ACORDE = {
     familia: 'Dominante lidia',
     color: 'Brillante e intrigante (sabor a sustitución tritonal)',
     escala: 'Lidia dominante (IV de menor melódica)',
-    funcionTipica: 'Sustituto tritonal (bII7#11) o II7 secundario',
+    escalaId: 'lidia_dominante',
+    funcionTipica: 'Sustituto tritonal (♭II7#11) o II7 secundario',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
@@ -544,50 +781,53 @@ export const TIPOS_ACORDE = {
   '7b13': {
     id: '7b13',
     nivelMin: 5,
-    nombre: 'Dominante 7b13',
-    sufijo: '7b13',
+    nombre: 'Dominante 7♭13',
+    sufijo: '7♭13',
     familia: 'Dominante alterada',
     color: 'Anhelo resolutivo muy expresivo hacia menor o mayor',
-    escala: 'Mixolidia b13 / Alterada',
-    funcionTipica: 'V7b13 en cadencias jazz y boleros',
+    escala: 'Mixolidia ♭13 / Alterada',
+    escalaId: 'mixolidia_b13',
+    funcionTipica: 'V7♭13 en cadencias jazz y boleros',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
       { grado: 6, semis: 10, etiqueta: '7m' },
       { grado: 8, semis: 14, etiqueta: '9M' },
-      { grado: 12, semis: 20, etiqueta: 'b13' },
+      { grado: 12, semis: 20, etiqueta: '♭13' },
     ],
   },
   '7alt': {
     id: '7alt',
     nivelMin: 6,
-    nombre: 'Dominante alterada (b9 b13)',
+    nombre: 'Dominante alterada (♭9 ♭13)',
     sufijo: '7alt',
     familia: 'Armonía alterada',
     color: 'Máxima tensión cromática con múltiples resoluciones de semitono',
     escala: 'Superlocria / Alterada (VII de menor melódica)',
+    escalaId: 'alterada',
     funcionTipica: 'V7alt en jazz moderno resolviendo a Imaj7 o im7',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
       { grado: 6, semis: 10, etiqueta: '7m' },
-      { grado: 8, semis: 13, etiqueta: 'b9' },
-      { grado: 12, semis: 20, etiqueta: 'b13' },
+      { grado: 8, semis: 13, etiqueta: '♭9' },
+      { grado: 12, semis: 20, etiqueta: '♭13' },
     ],
   },
   '7sharp9b5': {
     id: '7sharp9b5',
     nivelMin: 6,
-    nombre: 'Dominante 7#9b5',
-    sufijo: '7#9b5',
+    nombre: 'Dominante 7#9♭5',
+    sufijo: '7#9♭5',
     familia: 'Armonía alterada',
     color: 'Sonoridad muy moderna, incisiva y cromática',
     escala: 'Superlocria / Alterada',
+    escalaId: 'alterada',
     funcionTipica: 'V7alt hacia menor o sustitución tritonal',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
-      { grado: 4, semis: 6, etiqueta: 'b5' },
+      { grado: 4, semis: 6, etiqueta: '♭5' },
       { grado: 6, semis: 10, etiqueta: '7m' },
       { grado: 8, semis: 15, etiqueta: '#9' },
     ],
@@ -600,6 +840,7 @@ export const TIPOS_ACORDE = {
     familia: 'Extensión avanzada',
     color: 'Orquestal, radiante y suspendido en el aire',
     escala: 'Lidia',
+    escalaId: 'lidia',
     funcionTipica: 'Acorde de tónica en jazz contemporáneo y cine',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -612,17 +853,18 @@ export const TIPOS_ACORDE = {
   '13b9': {
     id: '13b9',
     nivelMin: 6,
-    nombre: 'Dominante 13b9',
-    sufijo: '13b9',
+    nombre: 'Dominante 13♭9',
+    sufijo: '13♭9',
     familia: 'Armonía alterada',
     color: 'Brillante arriba y tenso en el centro (muy sofisticado)',
-    escala: 'Disminuida ST-T',
-    funcionTipica: 'V13b9 hacia I6/9 o Imaj9',
+    escala: 'Disminuida ST–T',
+    escalaId: 'disminuida_st_t',
+    funcionTipica: 'V13♭9 hacia I6/9 o Imaj9',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
       { grado: 2, semis: 4, etiqueta: '3M' },
       { grado: 6, semis: 10, etiqueta: '7m' },
-      { grado: 8, semis: 13, etiqueta: 'b9' },
+      { grado: 8, semis: 13, etiqueta: '♭9' },
       { grado: 12, semis: 21, etiqueta: '13M' },
     ],
   },
@@ -634,6 +876,7 @@ export const TIPOS_ACORDE = {
     familia: 'Armonía modal',
     color: 'Ambiguo, moderno y abierto (superposición de cuartas justas)',
     escala: 'Dórica / Pentatónica',
+    escalaId: 'dorica',
     funcionTipica: 'Voicing modal característico del jazz post-bop',
     intervalos: [
       { grado: 0, semis: 0, etiqueta: '1' },
@@ -651,7 +894,6 @@ export const LISTA_INVERSIONES = [
   { id: 3, nombre: '3ª inversión', bajoDesc: '7ª en el bajo', cifradoBajo: '4/2' },
 ];
 
-// Memoria anti-repetición para evitar que salgan siempre las mismas fundamentales/tonalidades
 let ultimaFundamentalLabel = null;
 let ultimaTonalidadId = null;
 
@@ -678,7 +920,15 @@ function mod12(n) {
   return ((n % 12) + 12) % 12;
 }
 
-function sufijoAltEn(alt) {
+function sufijoAltDisplay(alt) {
+  if (alt === 1) return '#';
+  if (alt === -1) return '♭';
+  if (alt === 2) return '𝄪';
+  if (alt === -2) return '𝄫';
+  return '';
+}
+
+function sufijoAltVex(alt) {
   if (alt === 1) return '#';
   if (alt === -1) return 'b';
   if (alt === 2) return '##';
@@ -694,21 +944,20 @@ export function construirNotaDesdeSpelling(letra, alt, octava) {
   const l = ((letra % 7) + 7) % 7;
   const midi = (octava + 1) * 12 + SEMIS_NATURALES[l] + alt;
   const pc = mod12(midi);
-  const labelEn = `${LETRAS_DIATONICAS[l]}${sufijoAltEn(alt)}`;
+  const labelDisplay = `${LETRAS_DIATONICAS[l]}${sufijoAltDisplay(alt)}`;
   return {
     letra: l,
     alt,
     octava,
     midi,
     pc,
-    label: labelEn,
-    nombre: labelEn,
-    vexKey: `${LETRAS_DIATONICAS[l].toLowerCase()}${sufijoAltEn(alt)}/${octava}`,
-    vexAcc: alt === 0 ? null : sufijoAltEn(alt),
+    label: labelDisplay,
+    nombre: labelDisplay,
+    vexKey: `${LETRAS_DIATONICAS[l].toLowerCase()}${sufijoAltVex(alt)}/${octava}`,
+    vexAcc: alt === 0 ? null : sufijoAltVex(alt),
   };
 }
 
-// Calcula la ortografía diatónica exacta de un intervalo sobre una fundamental
 export function construirNotaPorIntervalo(root, gradoCero, semis, octavaBase = 4) {
   const totalGrado = root.letra + gradoCero;
   const letraObj = ((totalGrado % 7) + 7) % 7;
@@ -743,12 +992,36 @@ export function construirNotaPorIntervalo(root, gradoCero, semis, octavaBase = 4
   return construirNotaDesdeSpelling(letraObj, alt, octava);
 }
 
-// Construye un acorde completo con sus notas deletreadas (C, E, G...), MIDI de voicing compacto y explicación
+// Construye la escala asociada al acorde (para mostrar en pentagrama, teclado y escuchar)
+export function construirEscalaDeAcorde(acorde) {
+  const def = ESCALAS_DEFINICION[acorde?.tipo?.escalaId] || ESCALAS_DEFINICION.jonica;
+  const root = acorde.fundamental;
+  const notas = def.pasos.map((p) => construirNotaPorIntervalo(root, p.grado, p.semis, 4));
+  // Asegurar que las notas estén estrictamente ascendentes en MIDI
+  for (let i = 1; i < notas.length; i++) {
+    while (notas[i].midi <= notas[i - 1].midi) {
+      notas[i] = construirNotaDesdeSpelling(notas[i].letra, notas[i].alt, notas[i].octava + 1);
+    }
+  }
+  const pitchClasses = Array.from(new Set(notas.map((n) => n.pc)));
+  const rootPc = mod12(notas[0].pc);
+  return {
+    nombre: `${root.label} ${def.nombre}`,
+    notas,
+    midis: notas.map((n) => n.midi),
+    pitchClasses,
+    rootPc,
+  };
+}
+
 export function construirAcorde(fundamental, tipoId, inversion = 0, bajoOverride = null) {
   const fundNorm = {
     letra: fundamental.letra,
     alt: fundamental.alt,
-    label: fundamental.label || fundamental.nombre || `${LETRAS_DIATONICAS[fundamental.letra]}${sufijoAltEn(fundamental.alt)}`,
+    label:
+      fundamental.label ||
+      fundamental.nombre ||
+      `${LETRAS_DIATONICAS[fundamental.letra]}${sufijoAltDisplay(fundamental.alt)}`,
   };
   const tipo = TIPOS_ACORDE[tipoId] || TIPOS_ACORDE.maj;
   const notasTeoricas = tipo.intervalos.map((it) => ({
@@ -772,19 +1045,17 @@ export function construirAcorde(fundamental, tipoId, inversion = 0, bajoOverride
         ...primera,
         octava: primera.octava + 1,
         midi: primera.midi + 12,
-        vexKey: `${LETRAS_DIATONICAS[primera.letra].toLowerCase()}${sufijoAltEn(primera.alt)}/${primera.octava + 1}`,
+        vexKey: `${LETRAS_DIATONICAS[primera.letra].toLowerCase()}${sufijoAltVex(primera.alt)}/${primera.octava + 1}`,
       });
     }
-    // Bajar todo el acorde por octavas para mantener bajo en C3–B3 sin abrir huecos artificiales
     while (notasVoicing[0].midi >= 60) {
       notasVoicing = notasVoicing.map((n) => ({
         ...n,
         octava: n.octava - 1,
         midi: n.midi - 12,
-        vexKey: `${LETRAS_DIATONICAS[n.letra].toLowerCase()}${sufijoAltEn(n.alt)}/${n.octava - 1}`,
+        vexKey: `${LETRAS_DIATONICAS[n.letra].toLowerCase()}${sufijoAltVex(n.alt)}/${n.octava - 1}`,
       }));
     }
-    // Mantener voces superiores estrictamente ascendentes y compactas
     for (let i = 1; i < notasVoicing.length; i++) {
       while (notasVoicing[i].midi <= notasVoicing[i - 1].midi) {
         const n = notasVoicing[i];
@@ -792,7 +1063,7 @@ export function construirAcorde(fundamental, tipoId, inversion = 0, bajoOverride
           ...n,
           octava: n.octava + 1,
           midi: n.midi + 12,
-          vexKey: `${LETRAS_DIATONICAS[n.letra].toLowerCase()}${sufijoAltEn(n.alt)}/${n.octava + 1}`,
+          vexKey: `${LETRAS_DIATONICAS[n.letra].toLowerCase()}${sufijoAltVex(n.alt)}/${n.octava + 1}`,
         };
       }
       while (
@@ -804,7 +1075,7 @@ export function construirAcorde(fundamental, tipoId, inversion = 0, bajoOverride
           ...n,
           octava: n.octava - 1,
           midi: n.midi - 12,
-          vexKey: `${LETRAS_DIATONICAS[n.letra].toLowerCase()}${sufijoAltEn(n.alt)}/${n.octava - 1}`,
+          vexKey: `${LETRAS_DIATONICAS[n.letra].toLowerCase()}${sufijoAltVex(n.alt)}/${n.octava - 1}`,
         };
       }
     }
@@ -837,7 +1108,15 @@ export function construirAcorde(fundamental, tipoId, inversion = 0, bajoOverride
     notasVoicing,
     midis: notasVoicing.map((n) => n.midi),
     pitchClasses,
-    explicacion: explicarAcorde({ fundamental: fundNorm, tipo, notasTeoricas, inversion: invReal, invInfo, bajoOverride, bajo }),
+    explicacion: explicarAcorde({
+      fundamental: fundNorm,
+      tipo,
+      notasTeoricas,
+      inversion: invReal,
+      invInfo,
+      bajoOverride,
+      bajo,
+    }),
   };
 }
 
@@ -853,7 +1132,7 @@ export function explicarAcorde({ fundamental, tipo, notasTeoricas, inversion, in
     `Escala asociada: ${tipo.escala}.`,
   ];
   if (bajoOverride) {
-    lineas.push(`Acorde híbrido/barra: el bajo real es ${bajo.label}, distinto de la fundamental.`);
+    lineas.push(`Acorde con barra/híbrido: el bajo real es ${bajo.label}, distinto de la fundamental.`);
   } else if (inversion > 0) {
     lineas.push(`Disposición: ${invInfo.nombre} (${invInfo.bajoDesc}, cifrado ${invInfo.cifradoBajo}).`);
   }
@@ -877,31 +1156,43 @@ export function generarEjercicioAcorde({
   } else {
     const pool = tiposDisponiblesParaNivel(nivel);
     const propios = pool.filter((t) => t.nivelMin === nivel);
-    const tipoElegido = propios.length > 0 && Math.random() < 0.72 ? azar(propios) : azar(pool);
+    let tipoElegido = propios.length > 0 && Math.random() < 0.72 ? azar(propios) : azar(pool);
 
-    // En nivel 1 solo teclas blancas (C, D, E, F, G, A, B), variando siempre la fundamental
     const fundPool =
       nivel === 1
         ? FUNDAMENTALES.filter((f) => f.alt === 0)
         : nivel === 2
-          ? FUNDAMENTALES.filter((f) => f.alt === 0 || ['Bb', 'Eb', 'F#'].includes(f.label))
+          ? FUNDAMENTALES.filter((f) => f.alt === 0 || ['B♭', 'E♭', 'F#'].includes(f.label))
           : FUNDAMENTALES;
     const fundamental = azarSinRepetir(fundPool, ultimaFundamentalLabel, (f) => f.label);
     ultimaFundamentalLabel = fundamental.label;
 
     let inv = 0;
     let bajoOverride = null;
-    if (nivel === 6 && permitirInversiones && Math.random() < 0.22 && tipoElegido.id === 'maj') {
-      bajoOverride = construirNotaPorIntervalo(fundamental, 1, 2, 3);
-    } else if (permitirInversiones) {
-      const maxInv = tipoElegido.nivelMin <= 2 ? 2 : Math.min(2, tipoElegido.intervalos.length - 1);
-      inv = Math.floor(Math.random() * (maxInv + 1));
+    if (permitirInversiones && nivel >= 2 && Math.random() < 0.24) {
+      // Garantiza acordes con barra explícitos (p. ej. C/G, C/E o híbrido IV/V como F/G)
+      tipoElegido = Math.random() < 0.72 ? TIPOS_ACORDE.maj : TIPOS_ACORDE.min;
+      if (Math.random() < 0.58) {
+        inv = Math.random() < 0.55 ? 2 : 1; // 2ª inv = C/G, 1ª inv = C/E
+      } else {
+        // Acorde híbrido IV/V (ej. F/G)
+        bajoOverride = construirNotaPorIntervalo(fundamental, 1, 2, 3);
+      }
+    } else {
+      // En nivel 2+, dar buen protagonismo a sus2 / sus4 / 7sus4 para que aparezcan con frecuencia
+      if (nivel >= 2 && Math.random() < 0.24) {
+        const susPool = pool.filter((t) => t.id === 'sus2' || t.id === 'sus4' || t.id === '7sus4');
+        if (susPool.length > 0) tipoElegido = azar(susPool);
+      }
+      if (permitirInversiones) {
+        const maxInv = tipoElegido.nivelMin <= 2 ? 2 : Math.min(2, tipoElegido.intervalos.length - 1);
+        inv = Math.floor(Math.random() * (maxInv + 1));
+      }
     }
 
     acorde = construirAcorde(fundamental, tipoElegido.id, inv, bajoOverride);
   }
 
-  // En nivel 1 solo existen 2 especies (Mayor y Menor): mostrar exactamente las disponibles (hasta 4)
   const poolNivel = tiposDisponiblesParaNivel(Math.max(nivel, acorde.tipo.nivelMin));
   const candidatos = poolNivel.filter((t) => t.id !== acorde.tipoId);
   const mismaAridad = candidatos.filter((t) => t.intervalos.length === acorde.tipo.intervalos.length);
@@ -931,7 +1222,6 @@ export function generarEjercicioAcorde({
   };
 }
 
-// Evaluador de construcción de acorde sobre el teclado interactivo
 export function evaluarConstruccionAcorde(acorde, midisUsuario, exigirBajo = false) {
   const pcsUsuario = Array.from(new Set(midisUsuario.map((m) => mod12(m))));
   const pcsObjetivo = acorde.pitchClasses;
@@ -972,7 +1262,7 @@ function construirPasoDesdeTonalidad(
 
   return {
     romano,
-    funcion, // 'T' | 'SD' | 'D' | 'SEC' | 'SUB' | 'INT' | 'MOD'
+    funcion,
     rol,
     tonalidadNombre: tonalidad.nombre,
     esPivote,
@@ -981,7 +1271,6 @@ function construirPasoDesdeTonalidad(
   };
 }
 
-// Conducción de voces suave entre acordes sucesivos (mantiene bajo en E2–G#3 y voces superiores cercanas)
 export function aplicarVoicingSuave(pasos) {
   let prevCentro = 64;
   return pasos.map((p, idx) => {
@@ -1045,11 +1334,8 @@ function obtenerTonalidadRelativa(tonalidad, semitonosShift, nuevoModo = null) {
   };
 }
 
-// Plantillas funcionales paramétricas con `numAcordes` explícito.
-// Cada nivel + longitud tiene al menos 4 opciones distintas para que los distractores
-// SIEMPRE compartan el mismo número de acordes que el ejercicio.
 const PLANTILLAS_PROGRESION = [
-  // ============ NIVEL 1: Iniciación (3 acordes, únicamente I, IV, V en modo Mayor) ============
+  // NIVEL 1 (3 acordes, I, IV, V en Mayor)
   {
     id: 'n1_i_iv_i',
     nivel: 1,
@@ -1116,7 +1402,7 @@ const PLANTILLAS_PROGRESION = [
     ],
   },
 
-  // ============ NIVEL 2: Tríadas completas (3 y 4 acordes) ============
+  // NIVEL 2 (3 y 4 acordes, tríadas completas)
   {
     id: 'n2_i_ii_v',
     nivel: 2,
@@ -1135,7 +1421,7 @@ const PLANTILLAS_PROGRESION = [
     nivel: 2,
     numAcordes: 3,
     modo: 'mayor',
-    nombre: 'Cadencia ii – V – I',
+    nombre: 'Cadencia (ii – V – I)',
     cadencia: 'Auténtica por ciclo de quintas',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'min', romano: 'ii', funcion: 'SD', rol: 'Subdominante menor inicial' }),
@@ -1200,7 +1486,7 @@ const PLANTILLAS_PROGRESION = [
     ],
   },
 
-  // ============ NIVEL 3: Séptimas, suspensiones y modo menor (3 y 4 acordes) ============
+  // NIVEL 3 (3 y 4 acordes, séptimas y modo menor)
   {
     id: 'n3_ivmaj7_v7_imaj7',
     nivel: 3,
@@ -1261,12 +1547,12 @@ const PLANTILLAS_PROGRESION = [
     nivel: 3,
     numAcordes: 4,
     modo: 'menor',
-    nombre: 'Cadencia andaluza (i – bVII – bVI – V7)',
+    nombre: 'Cadencia andaluza (i – ♭VII – ♭VI – V7)',
     cadencia: 'Cadencia frigia hacia dominante',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'min', romano: 'i', funcion: 'T', rol: 'Tónica menor inicial' }),
-      construirPasoDesdeTonalidad(ton, { grado: 6, tipoId: 'maj', romano: 'bVII', funcion: 'SD', rol: 'Subtónica descendente' }),
-      construirPasoDesdeTonalidad(ton, { grado: 5, tipoId: 'maj', romano: 'bVI', funcion: 'SD', rol: 'Puente frigio hacia la dominante' }),
+      construirPasoDesdeTonalidad(ton, { grado: 6, tipoId: 'maj', romano: '♭VII', funcion: 'SD', rol: 'Subtónica descendente' }),
+      construirPasoDesdeTonalidad(ton, { grado: 5, tipoId: 'maj', romano: '♭VI', funcion: 'SD', rol: 'Puente frigio hacia la dominante' }),
       construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '7', romano: 'V7', funcion: 'D', rol: 'Dominante frigia característica' }),
     ],
   },
@@ -1285,7 +1571,7 @@ const PLANTILLAS_PROGRESION = [
     ],
   },
 
-  // ============ NIVEL 4: Dominantes secundarias y cromatismos (4 y 5 acordes) ============
+  // NIVEL 4 (4 y 5 acordes, dominantes secundarias)
   {
     id: 'n4_sec_dom_v_de_v',
     nivel: 4,
@@ -1347,14 +1633,14 @@ const PLANTILLAS_PROGRESION = [
     nivel: 4,
     numAcordes: 5,
     modo: 'mayor',
-    nombre: 'Cadena secundaria (iii7 – V7/ii – ii7 – V7 – Imaj7)',
+    nombre: 'Cadena secundaria (iii7 – V7/ii – ii7 – V9 – Imaj9)',
     cadencia: 'Cadena de dominantes de 5 acordes',
     construir: (ton) => [
-      construirPasoDesdeTonalidad(ton, { grado: 2, tipoId: 'm7', romano: 'iii7', funcion: 'T', rol: 'Mediante inicial (función tónica suave)' }),
+      construirPasoDesdeTonalidad(ton, { grado: 2, tipoId: 'm7', romano: 'iii7', funcion: 'T', rol: 'Mediante inicial' }),
       construirPasoDesdeTonalidad(ton, { grado: 5, tipoId: '7', romano: 'V7/ii', funcion: 'SEC', rol: 'Dominante secundaria hacia ii7' }),
       construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm7', romano: 'ii7', funcion: 'SD', rol: 'Subdominante' }),
       construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '9', romano: 'V9', funcion: 'D', rol: 'Dominante con 9ª' }),
-      construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj9', romano: 'Imaj9', funcion: 'T', rol: 'Resolución en tónica extendida' }),
+      construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj9', romano: 'Imaj9', funcion: 'T', rol: 'Tónica extendida' }),
     ],
   },
   {
@@ -1381,7 +1667,7 @@ const PLANTILLAS_PROGRESION = [
     cadencia: 'Semicadencia cromática prolongada',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 3, tipoId: 'maj7', romano: 'IVmaj7', funcion: 'SD', rol: 'Subdominante inicial' }),
-      construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '7', romano: 'V7', funcion: 'D', rol: 'Dominante que engaña hacia iii7' }),
+      construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '7', romano: 'V7', funcion: 'D', rol: 'Dominante que resuelve en iii7' }),
       construirPasoDesdeTonalidad(ton, { grado: 2, tipoId: 'm7', romano: 'iii7', funcion: 'T', rol: 'Sustituto de tónica' }),
       construirPasoDesdeTonalidad(ton, { grado: 5, tipoId: '7', romano: 'V7/ii', funcion: 'SEC', rol: 'Dominante secundaria hacia ii7' }),
       construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm7', romano: 'ii7', funcion: 'SD', rol: 'Subdominante final en espera' }),
@@ -1392,7 +1678,7 @@ const PLANTILLAS_PROGRESION = [
     nivel: 4,
     numAcordes: 5,
     modo: 'mayor',
-    nombre: 'Cromatismo doble (Imaj7 – #i°7 – ii7 – V7/V – V7)',
+    nombre: 'Cromatismo doble (Imaj7 – #i°7 – ii7 – V7/V – V7sus4)',
     cadencia: 'Ascenso cromático hacia la dominante',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'Imaj7', funcion: 'T', rol: 'Tónica' }),
@@ -1403,17 +1689,17 @@ const PLANTILLAS_PROGRESION = [
     ],
   },
 
-  // ============ NIVEL 5: Jazz, sustitución tritonal e intercambio modal (3, 4 y 5 acordes) ============
+  // NIVEL 5 (Jazz, sustitución tritonal e intercambio modal)
   {
     id: 'n5_jazz_ii_v_i_menor',
     nivel: 5,
     numAcordes: 3,
     modo: 'menor',
-    nombre: 'II–V–I menor jazz (iiø7 – V7b9 – im9)',
+    nombre: 'II–V–I menor jazz (iiø7 – V7♭9 – im9)',
     cadencia: 'Cadencia menor jazz',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm7b5', romano: 'iiø7', funcion: 'SD', rol: 'Semidisminuido del modo menor' }),
-      construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '7b9', romano: 'V7b9', funcion: 'D', rol: 'Dominante alterada hacia menor' }),
+      construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '7b9', romano: 'V7♭9', funcion: 'D', rol: 'Dominante alterada hacia menor' }),
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'm9', romano: 'im9', funcion: 'T', rol: 'Tónica menor extendida' }),
     ],
   },
@@ -1422,11 +1708,11 @@ const PLANTILLAS_PROGRESION = [
     nivel: 5,
     numAcordes: 3,
     modo: 'mayor',
-    nombre: 'Sustitución tritonal (ii9 – bII7#11 – Imaj9)',
-    cadencia: 'Resolución cromática descendente (bII7 → I)',
+    nombre: 'Sustitución tritonal (ii9 – ♭II7#11 – Imaj9)',
+    cadencia: 'Resolución cromática descendente (♭II7 → I)',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm9', romano: 'ii9', funcion: 'SD', rol: 'Subdominante habitual' }),
-      construirPasoDesdeTonalidad(ton, { grado: 1, altGrado: -1, tipoId: '7sharp11', romano: 'bII7#11', funcion: 'SUB', rol: 'Sustituto tritonal del V7 (mismo tritono invertido)' }),
+      construirPasoDesdeTonalidad(ton, { grado: 1, altGrado: -1, tipoId: '7sharp11', romano: '♭II7#11', funcion: 'SUB', rol: 'Sustituto tritonal del V7' }),
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj9', romano: 'Imaj9', funcion: 'T', rol: 'Resolución por semitono en el bajo' }),
     ],
   },
@@ -1448,11 +1734,11 @@ const PLANTILLAS_PROGRESION = [
     nivel: 5,
     numAcordes: 3,
     modo: 'mayor',
-    nombre: 'Backdoor corta (iv7 – bVII9 – Imaj7)',
-    cadencia: 'Puerta trasera (bVII9 → I)',
+    nombre: 'Backdoor corta (iv7 – ♭VII9 – Imaj7)',
+    cadencia: 'Puerta trasera (♭VII9 → I)',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 3, tipoId: 'm7', romano: 'iv7', funcion: 'INT', rol: 'Subdominante prestada del paralelo menor' }),
-      construirPasoDesdeTonalidad(ton, { grado: 6, altGrado: -1, tipoId: '9', romano: 'bVII9', funcion: 'INT', rol: 'Dominante de puerta trasera' }),
+      construirPasoDesdeTonalidad(ton, { grado: 6, altGrado: -1, tipoId: '9', romano: '♭VII9', funcion: 'INT', rol: 'Dominante de puerta trasera' }),
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'Imaj7', funcion: 'T', rol: 'Resolución elegante a I' }),
     ],
   },
@@ -1475,12 +1761,12 @@ const PLANTILLAS_PROGRESION = [
     nivel: 5,
     numAcordes: 4,
     modo: 'mayor',
-    nombre: 'Puerta trasera (Imaj7 – iv7 – bVII9 – Imaj7)',
-    cadencia: 'Backdoor cadence (bVII9 → I)',
+    nombre: 'Puerta trasera (Imaj7 – iv7 – ♭VII9 – Imaj7)',
+    cadencia: 'Backdoor cadence (♭VII9 → I)',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'Imaj7', funcion: 'T', rol: 'Tónica inicial' }),
       construirPasoDesdeTonalidad(ton, { grado: 3, tipoId: 'm7', romano: 'iv7', funcion: 'INT', rol: 'Préstamo del iv del modo menor' }),
-      construirPasoDesdeTonalidad(ton, { grado: 6, altGrado: -1, tipoId: '9', romano: 'bVII9', funcion: 'INT', rol: 'Dominante prestada del paralelo menor' }),
+      construirPasoDesdeTonalidad(ton, { grado: 6, altGrado: -1, tipoId: '9', romano: '♭VII9', funcion: 'INT', rol: 'Dominante prestada del paralelo menor' }),
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'Imaj7', funcion: 'T', rol: 'Regreso elegante a I' }),
     ],
   },
@@ -1489,12 +1775,12 @@ const PLANTILLAS_PROGRESION = [
     nivel: 5,
     numAcordes: 4,
     modo: 'mayor',
-    nombre: 'Intercambio modal (Imaj7 – bVImaj7 – bVII7 – I6/9)',
+    nombre: 'Intercambio modal (Imaj7 – ♭VImaj7 – ♭VII7 – I6/9)',
     cadencia: 'Cadencia épica por préstamo eólico',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'Imaj7', funcion: 'T', rol: 'Tónica mayor luminosa' }),
-      construirPasoDesdeTonalidad(ton, { grado: 5, altGrado: -1, tipoId: 'maj7', romano: 'bVImaj7', funcion: 'INT', rol: 'Préstamo eólico cinematográfico' }),
-      construirPasoDesdeTonalidad(ton, { grado: 6, altGrado: -1, tipoId: '7', romano: 'bVII7', funcion: 'INT', rol: 'Subtónica prestada hacia I' }),
+      construirPasoDesdeTonalidad(ton, { grado: 5, altGrado: -1, tipoId: 'maj7', romano: '♭VImaj7', funcion: 'INT', rol: 'Préstamo eólico cinematográfico' }),
+      construirPasoDesdeTonalidad(ton, { grado: 6, altGrado: -1, tipoId: '7', romano: '♭VII7', funcion: 'INT', rol: 'Subtónica prestada hacia I' }),
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: '69', romano: 'I6/9', funcion: 'T', rol: 'Resolución amplia y abierta' }),
     ],
   },
@@ -1503,18 +1789,18 @@ const PLANTILLAS_PROGRESION = [
     nivel: 5,
     numAcordes: 5,
     modo: 'mayor',
-    nombre: 'Turnaround con tritono (iii7 – bIII7#11 – ii9 – bII7#11 – Imaj9)',
+    nombre: 'Turnaround con tritono (iii7 – ♭III7#11 – ii9 – ♭II7#11 – Imaj9)',
     cadencia: 'Descenso cromático continuo de jazz',
     construir: (ton) => [
       construirPasoDesdeTonalidad(ton, { grado: 2, tipoId: 'm7', romano: 'iii7', funcion: 'T', rol: 'Mediante inicial' }),
-      construirPasoDesdeTonalidad(ton, { grado: 2, altGrado: -1, tipoId: '7sharp11', romano: 'bIII7#11', funcion: 'SUB', rol: 'Sustituto tritonal hacia ii9' }),
+      construirPasoDesdeTonalidad(ton, { grado: 2, altGrado: -1, tipoId: '7sharp11', romano: '♭III7#11', funcion: 'SUB', rol: 'Sustituto tritonal hacia ii9' }),
       construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm9', romano: 'ii9', funcion: 'SD', rol: 'Subdominante' }),
-      construirPasoDesdeTonalidad(ton, { grado: 1, altGrado: -1, tipoId: '7sharp11', romano: 'bII7#11', funcion: 'SUB', rol: 'Sustituto tritonal hacia Imaj9' }),
+      construirPasoDesdeTonalidad(ton, { grado: 1, altGrado: -1, tipoId: '7sharp11', romano: '♭II7#11', funcion: 'SUB', rol: 'Sustituto tritonal hacia Imaj9' }),
       construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj9', romano: 'Imaj9', funcion: 'T', rol: 'Tónica resuelta' }),
     ],
   },
 
-  // ============ NIVEL 6: Modulaciones reales y armonía alterada (4 y 5 acordes) ============
+  // NIVEL 6 (Modulaciones reales y armonía alterada)
   {
     id: 'n6_mod_dominante',
     nivel: 6,
@@ -1544,7 +1830,7 @@ const PLANTILLAS_PROGRESION = [
       return [
         construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'I', funcion: 'T', rol: `Tónica original (${ton.nombre})` }),
         construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm7', romano: 'ii = iv (piv.)', funcion: 'MOD', esPivote: true, rol: `Pivote: ii en ${ton.nombre} = iv en ${destino.nombre}` }),
-        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '7b9', romano: 'V7b9 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Introduce la sensible de ${destino.nombre}` }),
+        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '7b9', romano: 'V7♭9 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Introduce la sensible de ${destino.nombre}` }),
         construirPasoDesdeTonalidad(destino, { grado: 0, tipoId: 'm9', romano: 'i (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Nueva tónica menor: ${destino.nombre}` }),
       ];
     },
@@ -1561,7 +1847,7 @@ const PLANTILLAS_PROGRESION = [
       return [
         construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj7', romano: 'I', funcion: 'T', rol: `Tónica original (${ton.nombre})` }),
         construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: 'm7', romano: 'v = ii (piv.)', funcion: 'MOD', esPivote: true, rol: `Pivote: convierte la dominante en ii de ${destino.nombre}` }),
-        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '13b9', romano: 'V13b9 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Dominante extendida hacia ${destino.nombre}` }),
+        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '13b9', romano: 'V13♭9 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Dominante extendida hacia ${destino.nombre}` }),
         construirPasoDesdeTonalidad(destino, { grado: 0, tipoId: 'maj9sharp11', romano: 'I (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Resolución amplia en ${destino.nombre}` }),
       ];
     },
@@ -1578,7 +1864,7 @@ const PLANTILLAS_PROGRESION = [
       return [
         construirPasoDesdeTonalidad(ton, { grado: 1, tipoId: 'm9', romano: 'ii9', funcion: 'SD', rol: `Subdominante en ${ton.nombre}` }),
         construirPasoDesdeTonalidad(ton, { grado: 4, tipoId: '7alt', romano: 'V7alt', funcion: 'D', rol: `Dominante alterada en ${ton.nombre}` }),
-        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '7sharp9b5', romano: 'V7#9b5 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Salto cromático directo hacia ${destino.nombre}` }),
+        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '7sharp9b5', romano: 'V7#9♭5 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Salto cromático directo hacia ${destino.nombre}` }),
         construirPasoDesdeTonalidad(destino, { grado: 0, tipoId: 'maj9', romano: 'I (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Nueva tónica un semitono más alta (${destino.nombre})` }),
       ];
     },
@@ -1596,7 +1882,7 @@ const PLANTILLAS_PROGRESION = [
         construirPasoDesdeTonalidad(ton, { grado: 0, tipoId: 'maj9', romano: 'Imaj9', funcion: 'T', rol: `Tónica original (${ton.nombre})` }),
         construirPasoDesdeTonalidad(ton, { grado: 3, tipoId: 'maj7sharp11', romano: 'IVmaj7#11', funcion: 'SD', rol: `Color lidio en ${ton.nombre}` }),
         construirPasoDesdeTonalidad(ton, { grado: 5, tipoId: 'm9', romano: 'vi = ii (piv.)', funcion: 'MOD', esPivote: true, rol: `Pivote: vi en ${ton.nombre} = ii en ${destino.nombre}` }),
-        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '13b9', romano: 'V13b9 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Dominante extendida en ${destino.nombre}` }),
+        construirPasoDesdeTonalidad(destino, { grado: 4, tipoId: '13b9', romano: 'V13♭9 (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Dominante extendida en ${destino.nombre}` }),
         construirPasoDesdeTonalidad(destino, { grado: 0, tipoId: 'maj9sharp11', romano: 'I (nueva)', funcion: 'MOD', nuevaTonNombre: destino.nombre, rol: `Nueva tonalidad confirmada: ${destino.nombre}` }),
       ];
     },
@@ -1638,27 +1924,11 @@ function elegirTonalidadVariada(modo) {
   return elegida;
 }
 
-export function generarEjercicioProgresion({
-  nivel = 1,
-  submodo = 'reconocer',
-}) {
-  const pool = PLANTILLAS_PROGRESION.filter((p) => p.nivel <= nivel);
-  const propias = pool.filter((p) => p.nivel === nivel);
-  const elegida = propias.length > 0 && Math.random() < 0.78 ? azar(propias) : azar(pool);
-
-  const tonalidad = elegirTonalidadVariada(elegida.modo);
-  const pasosRaw = elegida.construir(tonalidad);
-  const pasos = aplicarVoicingSuave(pasosRaw);
-
-  const tonicaRef = construirAcorde(tonalidad.fundamental, tonalidad.modo === 'menor' ? 'min' : 'maj', 0);
-
-  // REGLA ESTRICTA: todos los distractores deben tener EXACTAMENTE el mismo número de acordes que el ejercicio
+function construirOpcionesProgresion(elegida, pool) {
   const mismaLongPool = pool.filter((p) => p.id !== elegida.id && p.numAcordes === elegida.numAcordes);
   const mismoModo = mismaLongPool.filter((p) => p.modo === elegida.modo);
   const otroModo = mismaLongPool.filter((p) => p.modo !== elegida.modo);
   let distractores = [...mezclar(mismoModo), ...mezclar(otroModo)].slice(0, 3);
-
-  // Respaldo de seguridad si alguna longitud tuviera <3 en el mismo nivel
   if (distractores.length < 3) {
     const extraMismaLong = PLANTILLAS_PROGRESION.filter(
       (p) =>
@@ -1668,21 +1938,13 @@ export function generarEjercicioProgresion({
     );
     distractores = [...distractores, ...mezclar(extraMismaLong)].slice(0, 3);
   }
-
-  const opcionesProgresion = mezclar([elegida, ...distractores]).map((p) => ({
+  return mezclar([elegida, ...distractores]).map((p) => ({
     id: p.id,
     etiqueta: p.nombre,
   }));
+}
 
-  let indiceObjetivo = 0;
-  if (pasos.length > 1) {
-    const preferidos = pasos
-      .map((p, idx) => ({ p, idx }))
-      .filter((x) => x.idx > 0 && ['SEC', 'SUB', 'INT', 'MOD', 'D', 'SD'].includes(x.p.funcion));
-    indiceObjetivo = preferidos.length > 0 ? azar(preferidos).idx : 1 + Math.floor(Math.random() * (pasos.length - 1));
-  }
-
-  const pasoObj = pasos[indiceObjetivo];
+function construirOpcionesFuncion(pasoObj, nivel) {
   const funcionesPool = ['T', 'SD', 'D', 'SEC', 'SUB', 'INT', 'MOD'].filter((f) => {
     if (nivel <= 3) return ['T', 'SD', 'D'].includes(f);
     if (nivel === 4) return ['T', 'SD', 'D', 'SEC'].includes(f);
@@ -1690,10 +1952,46 @@ export function generarEjercicioProgresion({
     return true;
   });
   const funcDistractores = mezclar(funcionesPool.filter((f) => f !== pasoObj.funcion)).slice(0, 3);
-  const opcionesFuncion = mezclar([pasoObj.funcion, ...funcDistractores]).map((f) => ({
+  return mezclar([pasoObj.funcion, ...funcDistractores]).map((f) => ({
     id: f,
     etiqueta: ETIQUETAS_FUNCION[f],
   }));
+}
+
+export function generarEjercicioProgresion({
+  nivel = 1,
+  submodo = 'reconocer',
+  plantillaForzadaId = null,
+  tonalidadForzadaId = null,
+  indiceObjetivoForzado = null,
+}) {
+  const pool = PLANTILLAS_PROGRESION.filter((p) => p.nivel <= nivel);
+  let elegida = plantillaForzadaId ? PLANTILLAS_PROGRESION.find((p) => p.id === plantillaForzadaId) : null;
+  if (!elegida) {
+    const propias = pool.filter((p) => p.nivel === nivel);
+    elegida = propias.length > 0 && Math.random() < 0.78 ? azar(propias) : azar(pool);
+  }
+
+  let tonalidad = tonalidadForzadaId ? TONALIDADES_ARMONIA.find((t) => t.id === tonalidadForzadaId) : null;
+  if (!tonalidad) tonalidad = elegirTonalidadVariada(elegida.modo);
+
+  const pasos = aplicarVoicingSuave(elegida.construir(tonalidad));
+  const tonicaRef = construirAcorde(tonalidad.fundamental, tonalidad.modo === 'menor' ? 'min' : 'maj', 0);
+
+  const opcionesProgresion = construirOpcionesProgresion(elegida, pool);
+
+  let indiceObjetivo = 0;
+  if (indiceObjetivoForzado !== null && indiceObjetivoForzado >= 0 && indiceObjetivoForzado < pasos.length) {
+    indiceObjetivo = indiceObjetivoForzado;
+  } else if (pasos.length > 1) {
+    const preferidos = pasos
+      .map((p, idx) => ({ p, idx }))
+      .filter((x) => x.idx > 0 && ['SEC', 'SUB', 'INT', 'MOD', 'D', 'SD'].includes(x.p.funcion));
+    indiceObjetivo = preferidos.length > 0 ? azar(preferidos).idx : 1 + Math.floor(Math.random() * (pasos.length - 1));
+  }
+
+  const pasoObj = pasos[indiceObjetivo];
+  const opcionesFuncion = construirOpcionesFuncion(pasoObj, nivel);
 
   return {
     area: 'progresiones',
@@ -1710,20 +2008,19 @@ export function generarEjercicioProgresion({
   };
 }
 
-// ---------- ÁREA 3: COMPLETAR PROGRESIONES (primer y último acorde dados) ----------
+// ---------- ÁREA 3: COMPLETAR PROGRESIONES ----------
 
-function generarCandidatosBanco(tonalidad, nivel, pasosObjetivo) {
-  // Base diatónica según modo y nivel para ofrecer distractores armónicamente coherentes
+function generarCandidatosBanco(tonalidad, nivel, pasosObjetivo, indicesHueco) {
   const defDiatonicas =
     tonalidad.modo === 'menor'
       ? [
           { grado: 0, tipoId: nivel >= 3 ? 'm7' : 'min', romano: nivel >= 3 ? 'i7' : 'i' },
           { grado: 1, tipoId: nivel >= 4 ? 'm7b5' : 'dim', romano: nivel >= 4 ? 'iiø7' : 'ii°' },
-          { grado: 2, tipoId: nivel >= 3 ? 'maj7' : 'maj', romano: nivel >= 3 ? 'bIIImaj7' : 'bIII' },
+          { grado: 2, tipoId: nivel >= 3 ? 'maj7' : 'maj', romano: nivel >= 3 ? '♭IIImaj7' : '♭III' },
           { grado: 3, tipoId: nivel >= 3 ? 'm7' : 'min', romano: nivel >= 3 ? 'iv7' : 'iv' },
           { grado: 4, tipoId: nivel >= 3 ? '7' : 'maj', romano: nivel >= 3 ? 'V7' : 'V' },
-          { grado: 5, tipoId: nivel >= 3 ? 'maj7' : 'maj', romano: nivel >= 3 ? 'bVImaj7' : 'bVI' },
-          { grado: 6, tipoId: nivel >= 3 ? '7' : 'maj', romano: nivel >= 3 ? 'bVII7' : 'bVII' },
+          { grado: 5, tipoId: nivel >= 3 ? 'maj7' : 'maj', romano: nivel >= 3 ? '♭VImaj7' : '♭VI' },
+          { grado: 6, tipoId: nivel >= 3 ? '7' : 'maj', romano: nivel >= 3 ? '♭VII7' : '♭VII' },
         ]
       : nivel === 1
         ? [
@@ -1742,12 +2039,9 @@ function generarCandidatosBanco(tonalidad, nivel, pasosObjetivo) {
             { grado: 5, tipoId: nivel >= 3 ? 'm7' : 'min', romano: nivel >= 3 ? 'vi7' : 'vi' },
           ];
 
-  // Incluir SIEMPRE todos los acordes intermedios reales primero
   const mapa = new Map();
-  const indicesHueco = [];
-  for (let i = 1; i < pasosObjetivo.length - 1; i++) {
-    indicesHueco.push(i);
-    const p = pasosObjetivo[i];
+  for (const idx of indicesHueco) {
+    const p = pasosObjetivo[idx];
     if (!mapa.has(p.acorde.simbolo)) {
       mapa.set(p.acorde.simbolo, {
         simbolo: p.acorde.simbolo,
@@ -1757,7 +2051,6 @@ function generarCandidatosBanco(tonalidad, nivel, pasosObjetivo) {
     }
   }
 
-  // Añadir distractores diatónicos / del mismo nivel hasta completar 6–8 candidatos
   const objetivoTam = Math.min(8, Math.max(5, mapa.size + 4));
   const poolDistractores = mezclar(defDiatonicas);
   for (const d of poolDistractores) {
@@ -1781,33 +2074,49 @@ function generarCandidatosBanco(tonalidad, nivel, pasosObjetivo) {
   return mezclar(Array.from(mapa.values()));
 }
 
-export function generarEjercicioCompletar({ nivel = 1 } = {}) {
-  const pool = PLANTILLAS_PROGRESION.filter((p) => p.nivel <= nivel);
-  const propias = pool.filter((p) => p.nivel === nivel);
-  const elegida = propias.length > 0 && Math.random() < 0.78 ? azar(propias) : azar(pool);
+export function actualizarHuecosCompletar(ejercicio, mostrarUltimo = true) {
+  const maxIdx = mostrarUltimo ? ejercicio.pasos.length - 1 : ejercicio.pasos.length;
+  const indicesHueco = [];
+  for (let i = 1; i < maxIdx; i++) {
+    indicesHueco.push(i);
+  }
+  return {
+    ...ejercicio,
+    mostrarUltimo,
+    indicesHueco,
+    bancoCandidatos: generarCandidatosBanco(ejercicio.tonalidad, ejercicio.nivel, ejercicio.pasos, indicesHueco),
+  };
+}
 
-  const tonalidad = elegirTonalidadVariada(elegida.modo);
+export function generarEjercicioCompletar({
+  nivel = 1,
+  mostrarUltimo = true,
+  plantillaForzadaId = null,
+  tonalidadForzadaId = null,
+} = {}) {
+  const pool = PLANTILLAS_PROGRESION.filter((p) => p.nivel <= nivel);
+  let elegida = plantillaForzadaId ? PLANTILLAS_PROGRESION.find((p) => p.id === plantillaForzadaId) : null;
+  if (!elegida) {
+    const propias = pool.filter((p) => p.nivel === nivel);
+    elegida = propias.length > 0 && Math.random() < 0.78 ? azar(propias) : azar(pool);
+  }
+
+  let tonalidad = tonalidadForzadaId ? TONALIDADES_ARMONIA.find((t) => t.id === tonalidadForzadaId) : null;
+  if (!tonalidad) tonalidad = elegirTonalidadVariada(elegida.modo);
+
   const pasos = aplicarVoicingSuave(elegida.construir(tonalidad));
   const tonicaRef = construirAcorde(tonalidad.fundamental, tonalidad.modo === 'menor' ? 'min' : 'maj', 0);
 
-  const indicesHueco = [];
-  for (let i = 1; i < pasos.length - 1; i++) {
-    indicesHueco.push(i);
-  }
-
-  const bancoCandidatos = generarCandidatosBanco(tonalidad, nivel, pasos);
-
-  return {
+  const base = {
     area: 'completar',
     nivel,
     plantilla: elegida,
     tonalidad,
     tonicaRef,
     pasos,
-    indicesHueco,
-    bancoCandidatos,
     cadencia: elegida.cadencia,
   };
+  return actualizarHuecosCompletar(base, mostrarUltimo);
 }
 
 export function evaluarCompletarProgresion(ejercicio, seleccionesPorIdx) {
@@ -1821,4 +2130,41 @@ export function evaluarCompletarProgresion(ejercicio, seleccionesPorIdx) {
     if (!ok) todoOk = false;
   }
   return { exacta: todoOk, porSlot };
+}
+
+// Reconstruye un ejercicio idéntico desde una instantánea guardada en Últimos ejercicios
+export function reconstruirEjercicioDesdeSnapshot(snapshot) {
+  if (!snapshot) return null;
+  if (snapshot.tipo === 'acorde') {
+    const ac = construirAcorde(
+      snapshot.fundamental,
+      snapshot.tipoId,
+      snapshot.inversion || 0,
+      snapshot.bajoOverride || null,
+    );
+    return generarEjercicioAcorde({
+      nivel: snapshot.nivel || 1,
+      submodo: snapshot.submodo || 'reconocer',
+      permitirInversiones: Boolean(snapshot.permitirInversiones || snapshot.inversion > 0 || snapshot.bajoOverride),
+      acordeForzado: ac,
+    });
+  }
+  if (snapshot.tipo === 'progresion') {
+    return generarEjercicioProgresion({
+      nivel: snapshot.nivel || 1,
+      submodo: snapshot.submodo || 'reconocer',
+      plantillaForzadaId: snapshot.plantillaId,
+      tonalidadForzadaId: snapshot.tonalidadId,
+      indiceObjetivoForzado: snapshot.indiceObjetivo ?? null,
+    });
+  }
+  if (snapshot.tipo === 'completar') {
+    return generarEjercicioCompletar({
+      nivel: snapshot.nivel || 1,
+      mostrarUltimo: snapshot.mostrarUltimo !== undefined ? snapshot.mostrarUltimo : true,
+      plantillaForzadaId: snapshot.plantillaId,
+      tonalidadForzadaId: snapshot.tonalidadId,
+    });
+  }
+  return null;
 }

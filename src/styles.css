@@ -2176,6 +2176,77 @@ select {
   color: var(--text-muted);
 }
 
+/* Teclado compacto para soluciones y escalas asociadas */
+.pkb-wrap.is-mini {
+  height: 112px;
+  min-width: 460px;
+}
+
+.pkb-white.is-root {
+  background: #fde68a !important;
+  border-color: #b45309 !important;
+  color: #78350f !important;
+}
+
+.pkb-black.is-root {
+  background: #b45309 !important;
+  border-color: #92400e !important;
+  color: #ffffff !important;
+}
+
+.pkb-white.is-scale {
+  background: #d1fae5 !important;
+  border-color: #059669 !important;
+  color: #064e3b !important;
+}
+
+.pkb-black.is-scale {
+  background: #047857 !important;
+  border-color: #065f46 !important;
+  color: #ffffff !important;
+}
+
+.scale-viz-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.scale-score-svg {
+  display: block;
+  width: 100%;
+  max-width: 580px;
+  height: auto;
+  margin: 0 auto;
+}
+
+/* Contenedor de botón + pentagrama inline en Analizar función */
+.prog-slot-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.prog-slot-staff {
+  background: var(--bg-white);
+  border: 1px solid var(--border-stone);
+  border-radius: 0.65rem;
+  padding: 0.35rem 0.45rem;
+  text-align: center;
+}
+
+.prog-slot-staff svg {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  margin: 0 auto;
+}
+
 
 
 
