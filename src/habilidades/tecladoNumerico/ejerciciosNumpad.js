@@ -40,14 +40,21 @@ export const NIVELES_NUMPAD = [
   },
   {
     nivel: 4,
-    titulo: 'Nivel 4 · Completo + decimal',
+    titulo: 'Nivel 4 · Tres filas',
+    etiquetaCorta: '0–9 (sin decimal)',
+    resumen: 'Combina las tres filas numéricas completas (1–9 y 0) antes de añadir el punto decimal.',
+    teclas: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+  },
+  {
+    nivel: 5,
+    titulo: 'Nivel 5 · Completo + decimal',
     etiquetaCorta: '0–9 · punto',
     resumen: 'Teclado numérico completo con cifras aleatorias, códigos e importes decimales.',
     teclas: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.'],
   },
   {
-    nivel: 5,
-    titulo: 'Nivel 5 · Operadores y datos',
+    nivel: 6,
+    titulo: 'Nivel 6 · Operadores y datos',
     etiquetaCorta: '0–9 · . + − × ÷',
     resumen: 'Bloques largos con decimales y operaciones aritméticas para cálculo y oficina.',
     teclas: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '+', '-', '*', '/'],
@@ -181,6 +188,33 @@ export function generarBloqueNumpad(nivel, indiceBloque = 0) {
   }
 
   if (nivel === 4) {
+    // Tres filas completas (0-9) sin punto decimal ni operadores
+    const patrones = [
+      '147',
+      '741',
+      '258',
+      '852',
+      '369',
+      '963',
+      '7410',
+      '9630',
+      '1475',
+      '8520',
+      '753',
+      '159',
+      '951',
+      '357',
+      '7890',
+      '1230',
+    ];
+    if (Math.random() < 0.3) {
+      return azar(patrones);
+    }
+    const len = azarEntero(3, 6);
+    return cadenaDesdePool(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], len);
+  }
+
+  if (nivel === 5) {
     // Importes decimales, códigos y cifras completas 0-9
     const r = Math.random();
     if (r < 0.45) {
@@ -194,7 +228,7 @@ export function generarBloqueNumpad(nivel, indiceBloque = 0) {
     return cadenaDesdePool(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], azarEntero(4, 6));
   }
 
-  // Nivel 5: operaciones y contabilidad
+  // Nivel 6: operaciones y contabilidad
   const r = Math.random();
   const ops = ['+', '-', '*', '/'];
   if (r < 0.45) {

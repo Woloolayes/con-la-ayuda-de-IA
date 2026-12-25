@@ -49,6 +49,7 @@ import { VistaResultados } from './components/VistaResultados.js';
 import { VistaUsuarios } from './components/VistaUsuarios.js';
 import { DictadoMusicalApp } from './habilidades/dictadoMusical/DictadoMusicalApp.js';
 import { EntrenamientoArmonicoApp } from './habilidades/entrenamientoArmonico/EntrenamientoArmonicoApp.js';
+import { MemoriaTrabajoApp } from './habilidades/memoriaTrabajo/MemoriaTrabajoApp.js';
 import { TecladoNumericoApp } from './habilidades/tecladoNumerico/TecladoNumericoApp.js';
 import {
   borrarHistorialUsuario,
@@ -77,6 +78,7 @@ export function montarAplicacion(raiz) {
   let vista = 'MENU_PRINCIPAL';
   let vistaAnterior = 'MENU_PRINCIPAL';
   let categoriaActiva = 'busqueda';
+  let memoriaActivaId = 'mt_flash_reves';
   let ultimoResultado = null;
   let evento = null;
 
@@ -485,6 +487,9 @@ export function montarAplicacion(raiz) {
             irAVista('HABILIDAD_TECLADO_NUMERICO');
           } else if (habId === 'entrenamiento_armonico') {
             irAVista('HABILIDAD_ENTRENAMIENTO_ARMONICO');
+          } else if (habId.startsWith('mt_')) {
+            memoriaActivaId = habId;
+            irAVista('HABILIDAD_MEMORIA_TRABAJO');
           }
         },
       });
@@ -518,6 +523,16 @@ export function montarAplicacion(raiz) {
         },
         alActivarSonidoGlobal: () => {
           if (silenciado) alternarSilencio();
+        },
+        alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
+      });
+    } else if (vista === 'HABILIDAD_MEMORIA_TRABAJO') {
+      salida = MemoriaTrabajoApp({
+        habilidadId: memoriaActivaId,
+        usuarioActivo,
+        historialHabilidades,
+        alGuardarResultado: (res) => {
+          historialHabilidades = guardarResultadoHabilidad(res);
         },
         alVolver: () => irAVista('MENU_OTRAS_HABILIDADES'),
       });

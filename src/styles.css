@@ -2247,6 +2247,271 @@ select {
   margin: 0 auto;
 }
 
+/* Agrupación por categorías en Otras habilidades */
+.skills-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
 
+.skills-group-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid rgba(214, 211, 209, 0.85);
+}
 
+.skills-group-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--stone-900);
+  margin: 0;
+  line-height: 1.2;
+}
 
+.skills-group-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* Escenario común de Memoria de trabajo */
+.mt-stage {
+  min-height: 360px;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  text-align: center;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.mt-flash-text {
+  font-family: var(--font-mono-tabular, var(--font-tabular));
+  font-size: clamp(2.6rem, 7vw, 4.75rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--stone-900);
+  line-height: 1.1;
+  user-select: none;
+}
+
+.mt-flash-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--amber-800);
+}
+
+.mt-crosshair {
+  font-size: 3.25rem;
+  font-weight: 300;
+  color: #b45309;
+  line-height: 1;
+  user-select: none;
+}
+
+.mt-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 420px;
+}
+
+.mt-answer-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 0.7rem 0.95rem;
+  font-family: var(--font-tabular);
+  font-size: 1.45rem;
+  font-weight: 700;
+  text-align: center;
+  letter-spacing: 0.06em;
+  color: var(--stone-900);
+  background: var(--bg-white);
+  border: 2px solid var(--border-stone-strong);
+  border-radius: 0.75rem;
+  outline: none;
+}
+
+.mt-answer-input:focus {
+  border-color: var(--amber-600);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+}
+
+.mt-color-swatch {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  border: 2px solid rgba(28, 25, 23, 0.14);
+  box-shadow: 0 6px 18px rgba(28, 25, 23, 0.1);
+  user-select: none;
+}
+
+.mt-color-swatch.is-flash {
+  width: 168px;
+  height: 168px;
+  font-size: 4.5rem;
+  font-weight: 800;
+  font-family: var(--font-tabular);
+}
+
+.mt-color-swatch.is-prompt {
+  width: 78px;
+  height: 78px;
+  border-radius: 0.85rem;
+}
+
+.mt-color-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.mt-color-name {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--stone-700);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.mt-expr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+}
+
+.mt-expr-op {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--stone-800);
+  line-height: 1;
+}
+
+.mt-chain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--amber-50);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  color: var(--amber-900, #78350f);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.mt-feedback-card {
+  width: 100%;
+  max-width: 520px;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-stone);
+  background: var(--bg-white);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: left;
+}
+
+.mt-feedback-card.is-ok {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+
+.mt-feedback-card.is-err {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.mt-seq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.mt-seq-chip {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  background: var(--stone-100);
+  border: 1px solid var(--border-stone);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--stone-800);
+}
+
+/* Cuadrícula de Búsqueda compleja */
+.mt-complex-grid-wrap {
+  width: 100%;
+  overflow-x: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.mt-complex-grid {
+  display: grid;
+  gap: 0.55rem;
+  justify-content: center;
+  width: 100%;
+  max-width: 780px;
+}
+
+.mt-complex-cell {
+  min-height: 62px;
+  padding: 0.45rem 0.4rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--border-stone-strong);
+  background: var(--bg-white);
+  color: var(--stone-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(0.84rem, 1.8vw, 1.05rem);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease, opacity 0.16s ease;
+  word-break: break-word;
+}
+
+.mt-complex-cell:hover:not(:disabled) {
+  background: var(--amber-50);
+  border-color: var(--amber-600);
+  transform: translateY(-1px);
+}
+
+.mt-complex-cell.is-done {
+  opacity: 0.2;
+  background: var(--stone-100);
+  border-color: var(--border-stone);
+  cursor: default;
+}
+
+.mt-complex-cell.is-marked {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.mt-complex-cell.is-error {
+  background: #fef2f2 !important;
+  border-color: #ef4444 !important;
+  color: #b91c1c !important;
+}

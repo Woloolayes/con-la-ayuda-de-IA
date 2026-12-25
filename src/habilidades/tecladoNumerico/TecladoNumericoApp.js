@@ -86,7 +86,9 @@ export function TecladoNumericoApp({
 
   const obtenerModo = () => MODOS_SESION.find((m) => m.id === config.modoId) || MODOS_SESION[0];
 
-  const obtenerObjetivoChars = () => (config.conIntro ? `${bloqueActual}\n` : bloqueActual);
+  const usaIntro = () => (config.nivel <= 4 ? config.conIntro : true);
+
+  const obtenerObjetivoChars = () => (usaIntro() ? `${bloqueActual}\n` : bloqueActual);
 
   const charAValorTecla = (ch) => (ch === '\n' ? 'Enter' : ch);
 
@@ -427,23 +429,28 @@ export function TecladoNumericoApp({
     );
     selectModo.value = config.modoId;
 
+    const botonIntro =
+      config.nivel <= 4
+        ? h(
+            'button',
+            {
+              type: 'button',
+              className: `btn btn-sm ${config.conIntro ? 'btn-dark' : 'btn-outline'}`,
+              'aria-pressed': String(config.conIntro),
+              title: 'Al desactivarlo, pasa automáticamente al siguiente bloque al completar los números sin pulsar Intro',
+              onClick: () => {
+                config.conIntro = !config.conIntro;
+                reiniciarSesion();
+              },
+            },
+            h('span', null, config.conIntro ? 'Con Intro' : 'Sin Intro (auto)'),
+          )
+        : null;
+
     reemplazarContenido(
       controlesWrap,
       selectModo,
-      h(
-        'button',
-        {
-          type: 'button',
-          className: `btn btn-sm ${config.conIntro ? 'btn-dark' : 'btn-outline'}`,
-          'aria-pressed': String(config.conIntro),
-          title: 'Pedir pulsar Intro al final de cada bloque',
-          onClick: () => {
-            config.conIntro = !config.conIntro;
-            reiniciarSesion();
-          },
-        },
-        h('span', null, config.conIntro ? 'Con Intro' : 'Sin Intro'),
-      ),
+      botonIntro,
       h(
         'button',
         {
@@ -548,8 +555,9 @@ export function TecladoNumericoApp({
     const esperadaValor = charAValorTecla(objetivo[indiceChar]);
     const dedo = obtenerNombreDedo(esperadaValor);
     if (estado === 'esperando') {
-      hintLineEl.textContent =
-        'Coloca la mano derecha en la fila base (índice 4, corazón 5 con relieve, anular 6, pulgar 0). Empieza a teclear para arrancar.';
+      hintLineEl.textContent = usaIntro()
+        ? 'Coloca la mano derecha en la fila base (índice 4, corazón 5 con relieve, anular 6, pulgar 0). Empieza a teclear para arrancar.'
+        : 'Sin Intro activo: al completar el último número pasará automáticamente al siguiente bloque.';
     } else if (config.mostrarGuia) {
       hintLineEl.textContent = `Siguiente tecla: ${formatearEtiquetaTecla(esperadaValor)}${
         dedo ? ` · Dedo: ${dedo}` : ''

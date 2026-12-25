@@ -14,7 +14,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-import { HABILIDADES } from '../habilidades/registroHabilidades.js';
+import { GRUPOS_HABILIDADES, HABILIDADES } from '../habilidades/registroHabilidades.js';
 import { obtenerEstadisticasHabilidad } from '../utils/almacenamiento.js';
 import { h } from '../utils/dom.js';
 import { icono } from '../utils/iconos.js';
@@ -48,67 +48,87 @@ export function MenuOtrasHabilidades({
         { className: 'text-sm-muted' },
         'Usuario activo: ',
         h('strong', { style: { color: '#1c1917' } }, usuarioActivo.name),
-        '. Herramientas prácticas de entrenamiento cognitivo y auditivo independientes de la lectura rápida.',
+        '. Herramientas prácticas de música, memoria de trabajo y mecanografía táctil.',
       ),
     ),
-    h(
-      'section',
-      { className: 'grid-2 grid-3-lg' },
-      HABILIDADES.map((hab, idx) => {
-        const stats = obtenerEstadisticasHabilidad(
-          historialHabilidades,
-          usuarioActivo.id,
-          hab.id,
-        );
+    ...GRUPOS_HABILIDADES.map((grupo, idxGrupo) => {
+      const items = HABILIDADES.filter((hab) => hab.grupoId === grupo.id);
+      if (items.length === 0) return null;
 
-        return h(
+      return h(
+        'section',
+        { className: 'skills-group' },
+        h(
           'div',
-          {
-            className: 'paper-board card-panel',
-            style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.5rem' },
-          },
+          { className: 'skills-group-header' },
+          h('div', { className: 'icon-badge amber' }, icono(grupo.icono || 'Compass', 20)),
           h(
             'div',
-            { className: 'stack-sm' },
-            h(
-              'div',
-              { className: 'flex-between' },
-              h('span', { className: 'kicker' }, `0${idx + 1}. ${hab.etiqueta}`),
-              h('div', { className: 'icon-badge amber' }, icono(hab.icono || 'Compass', 20)),
-            ),
-            h(
-              'div',
-              { className: 'stack-xs' },
-              h('h2', { className: 'title-lg' }, hab.titulo),
-              h('p', { style: { fontSize: '0.875rem', fontWeight: '500', color: '#57534e' } }, hab.subtitulo),
-            ),
-            h('p', { className: 'text-sm-muted' }, hab.descripcion),
+            null,
+            h('h2', { className: 'skills-group-title' }, `${idxGrupo + 1}. ${grupo.titulo}`),
+            h('p', { className: 'skills-group-sub' }, grupo.subtitulo),
           ),
-          h(
-            'div',
-            { className: 'stack-sm' },
-            h(
+        ),
+        h(
+          'div',
+          { className: items.length >= 3 ? 'grid-2 grid-3-lg' : 'grid-2' },
+          ...items.map((hab, idx) => {
+            const stats = obtenerEstadisticasHabilidad(
+              historialHabilidades,
+              usuarioActivo.id,
+              hab.id,
+            );
+
+            return h(
               'div',
               {
-                className: 'flex-between text-xs-muted tabular-nums',
-                style: { paddingTop: '0.75rem', borderTop: '1px solid rgba(231,229,228,0.8)' },
+                className: 'paper-board card-panel',
+                style: { display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '1.25rem' },
               },
-              h('span', null, `Sesiones: ${stats.total}`),
-              h('span', null, `Mejor marca: ${stats.mejor}%`),
-            ),
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'btn btn-dark btn-full',
-                onClick: () => alAbrirHabilidad(hab.id),
-              },
-              h('span', null, `Abrir ${hab.titulo}`),
-              icono('ArrowRight', 16),
-            ),
-          ),
-        );
-      }),
-    ),
+              h(
+                'div',
+                { className: 'stack-sm' },
+                h(
+                  'div',
+                  { className: 'flex-between' },
+                  h('span', { className: 'kicker' }, `0${idx + 1}. ${hab.etiqueta}`),
+                  h('div', { className: 'icon-badge amber' }, icono(hab.icono || 'Compass', 20)),
+                ),
+                h(
+                  'div',
+                  { className: 'stack-xs' },
+                  h('h3', { className: 'title-lg' }, hab.titulo),
+                  h('p', { style: { fontSize: '0.875rem', fontWeight: '500', color: '#57534e' } }, hab.subtitulo),
+                ),
+                h('p', { className: 'text-sm-muted' }, hab.descripcion),
+              ),
+              h(
+                'div',
+                { className: 'stack-sm' },
+                h(
+                  'div',
+                  {
+                    className: 'flex-between text-xs-muted tabular-nums',
+                    style: { paddingTop: '0.75rem', borderTop: '1px solid rgba(231,229,228,0.8)' },
+                  },
+                  h('span', null, `Sesiones: ${stats.total}`),
+                  h('span', null, `Mejor marca: ${stats.mejor}%`),
+                ),
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'btn btn-dark btn-full',
+                    onClick: () => alAbrirHabilidad(hab.id),
+                  },
+                  h('span', null, `Abrir ${hab.titulo}`),
+                  icono('ArrowRight', 16),
+                ),
+              ),
+            );
+          }),
+        ),
+      );
+    }),
   );
 }
