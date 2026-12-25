@@ -15,6 +15,7 @@
  */
 
 import { obtenerEstadisticasHabilidad } from '../../utils/almacenamiento.js';
+import { crearAvisoTeclado, registrarAtajoCualquierTecla } from '../../utils/controlesUI.js';
 import { h, reemplazarContenido } from '../../utils/dom.js';
 import { icono } from '../../utils/iconos.js';
 import { sonarAcierto, sonarFallo, sonarTerminado } from '../../utils/sonido.js';
@@ -44,7 +45,7 @@ export function MemoriaTrabajoApp({
   const infoHab = obtenerHabilidad(habilidadId);
   const niveles = NIVELES_POR_EJERCICIO[habilidadId] || [];
   const esBusqueda = habilidadId === 'mt_busqueda_compleja';
-  const esFlash = habilidadId !== 'mt_recordar_cifra' && !esBusqueda;
+  const esFlash = !esBusqueda;
 
   let historialLocal = [...historialHabilidades];
   let destruido = false;
@@ -57,7 +58,6 @@ export function MemoriaTrabajoApp({
     rondas: 8,
     tiempoFlashMs: 800,
     mostrarSiguiente: true,
-    ocultarPulsadas: true,
   };
 
   // Estado para ejercicios de flash y doble tarea
@@ -71,6 +71,7 @@ export function MemoriaTrabajoApp({
   let pasoChainIdx = 0;
   let fallosEnRonda = 0;
   let feedbackActual = null; // { ok, titulo, detalle, extra }
+  let feedbackMostradoEn = 0;
 
   // Estado para Búsqueda compleja
   let busqueda = null;
@@ -208,31 +209,10 @@ export function MemoriaTrabajoApp({
             onClick: () => {
               config.mostrarSiguiente = !config.mostrarSiguiente;
               renderControles();
-              renderBusqueda();
+              if (fase === 'activo') renderBusqueda();
             },
           },
           h('span', null, config.mostrarSiguiente ? 'Pista siguiente: Sí' : 'Pista siguiente: No'),
-        ),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: `btn btn-sm ${config.ocultarPulsadas ? 'btn-dark' : 'btn-outline'}`,
-            'aria-pressed': String(config.ocultarPulsadas),
-            onClick: () => {
-              config.ocultarPulsadas = !config.ocultarPulsadas;
-              renderControles();
-              if (busqueda) {
-                busqueda.secuenciaOrdenada.forEach((item, idx) => {
-                  const btn = botonesBusqueda.get(item.id);
-                  if (!btn || idx >= sigIndiceBusqueda) return;
-                  btn.classList.toggle('is-done', config.ocultarPulsadas);
-                  btn.classList.toggle('is-marked', !config.ocultarPulsadas);
-                });
-              }
-            },
-          },
-          h('span', null, config.ocultarPulsadas ? 'Ocultar pulsadas: Sí' : 'Ocultar pulsadas: No'),
         ),
         h(
           'button',
@@ -302,16 +282,11 @@ export function MemoriaTrabajoApp({
   };
 
   const pulsarCeldaBusqueda = (item) => {
-    if (!busqueda || fase === 'resumen') return;
+    if (!busqueda || fase !== 'activo') return;
     const esperado = busqueda.secuenciaOrdenada[sigIndiceBusqueda];
     if (!esperado) return;
 
     if (item.id === esperado.id) {
-      const btn = botonesBusqueda.get(item.id);
-      if (btn) {
-        btn.classList.add(config.ocultarPulsadas ? 'is-done' : 'is-marked');
-        btn.disabled = true;
-      }
       sigIndiceBusqueda += 1;
 
       if (sigIndiceBusqueda >= busqueda.total) {
@@ -320,6 +295,7 @@ export function MemoriaTrabajoApp({
           window.clearInterval(relojInterval);
           relojInterval = null;
         }
+        feedbackMostradoEn = Date.now();
         fase = 'resumen';
         const segSeguros = Math.max(1, segundosBusqueda);
         const factor = 1.1 + busqueda.categoriasNombres.length * 0.45;
@@ -392,11 +368,6 @@ export function MemoriaTrabajoApp({
           h('strong', { id: 'mt-busq-err', style: { color: '#b91c1c' } }, String(fallosBusqueda)),
         ),
       ),
-      h(
-        'span',
-        { className: 'mt-chain-badge' },
-        `Orden: ${busqueda.ejemploOrden}`,
-      ),
     );
 
     const grid = h(
@@ -406,16 +377,11 @@ export function MemoriaTrabajoApp({
         style: { gridTemplateColumns: `repeat(${busqueda.cols}, minmax(68px, 1fr))` },
       },
       ...busqueda.celdasBarajadas.map((item) => {
-        const idxEnOrden = busqueda.secuenciaOrdenada.findIndex((x) => x.id === item.id);
-        const yaHecha = idxEnOrden < sigIndiceBusqueda;
-        const clases = ['mt-complex-cell'];
-        if (yaHecha) clases.push(config.ocultarPulsadas ? 'is-done' : 'is-marked');
         const btn = h(
           'button',
           {
             type: 'button',
-            className: clases.join(' '),
-            disabled: yaHecha,
+            className: 'mt-complex-cell',
             onClick: () => pulsarCeldaBusqueda(item),
           },
           item.etiqueta,
@@ -459,11 +425,30 @@ export function MemoriaTrabajoApp({
         etiqueta: `Asociación ${i + 1} de ${reto.pares.length}`,
       }));
     }
+    if (habilidadId === 'mt_recordar_cifra') {
+      return [{ tipo: 'texto', texto: String(reto.cifraBase), etiqueta: 'Cifra a recordar' }];
+    }
     return [];
+  };
+
+  const centrarTablaBusqueda = () => {
+    window.setTimeout(() => {
+      if (!destruido && fase === 'activo' && typeof stageEl.scrollIntoView === 'function') {
+        stageEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+      }
+    }, 30);
   };
 
   const iniciarRonda = () => {
     limpiarTimers();
+    if (esBusqueda) {
+      fase = 'activo';
+      iniciarRelojBusqueda();
+      renderStage();
+      centrarTablaBusqueda();
+      return;
+    }
+
     rondaActual += 1;
     feedbackActual = null;
     fallosEnRonda = 0;
@@ -477,9 +462,6 @@ export function MemoriaTrabajoApp({
       retoActual = generarFlashOperacion(config.nivel);
     } else if (habilidadId === 'mt_recordar_cifra') {
       retoActual = generarRecordarCifra(config.nivel);
-      fase = 'memorizar';
-      renderStage();
-      return;
     } else if (habilidadId === 'mt_simbolos_colores') {
       retoActual = generarSimbolosColores(config.nivel);
     }
@@ -516,6 +498,7 @@ export function MemoriaTrabajoApp({
       sonarFallo();
     }
     feedbackActual = { ok, titulo, detalle, extra };
+    feedbackMostradoEn = Date.now();
     fase = 'feedback';
     renderStage();
   };
@@ -523,6 +506,7 @@ export function MemoriaTrabajoApp({
   const avanzarOResumen = () => {
     if (rondaActual >= config.rondas) {
       sonarTerminado();
+      feedbackMostradoEn = Date.now();
       fase = 'resumen';
       const pct = Math.round((aciertos / Math.max(1, config.rondas)) * 100);
       guardarSesion(pct, {
@@ -537,7 +521,7 @@ export function MemoriaTrabajoApp({
   };
 
   const enviarRespuesta = (valorRaw) => {
-    const limpio = String(valorRaw || '').trim().replace(/\s+/g, '');
+    const limpio = String(valorRaw || '').trim().replace(/\s+/g, '').replace(/−/g, '-');
     if (!limpio) return;
 
     if (habilidadId === 'mt_flash_reves' || habilidadId === 'mt_flash_secuencias_reves') {
@@ -587,7 +571,7 @@ export function MemoriaTrabajoApp({
         pasoChainIdx += 1;
         feedbackActual = {
           ok: okPaso,
-          titulo: okPaso ? `Paso correcto (${paso.calculo})` : `Era ${paso.resultado} (${paso.calculo})`,
+          titulo: okPaso ? 'Paso correcto' : `Era ${paso.resultado} (${paso.calculo})`,
         };
         renderStage();
       } else {
@@ -609,7 +593,7 @@ export function MemoriaTrabajoApp({
   const renderFormularioRespuesta = (placeholder, etiquetaBoton = 'Comprobar') => {
     const input = h('input', {
       type: 'text',
-      inputmode: 'numeric',
+      inputmode: habilidadId === 'mt_flash_operacion' || habilidadId === 'mt_simbolos_colores' ? 'text' : 'numeric',
       autocomplete: 'off',
       className: 'mt-answer-input',
       placeholder,
@@ -617,6 +601,7 @@ export function MemoriaTrabajoApp({
       onKeyDown: (e) => {
         if (e.key === 'Enter') {
           e.preventDefault();
+          e.stopPropagation();
           enviarRespuesta(input.value);
         }
       },
@@ -653,39 +638,69 @@ export function MemoriaTrabajoApp({
     );
 
   const renderStage = () => {
-    if (esBusqueda) {
-      if (fase === 'resumen') {
-        const segSeguros = Math.max(1, segundosBusqueda);
-        const factor = 1.1 + busqueda.categoriasNombres.length * 0.45;
-        const pct = Math.max(0, Math.min(100, Math.trunc(100 * ((factor * busqueda.total - fallosBusqueda) / segSeguros))));
-        reemplazarContenido(
-          stageEl,
-          h('div', { className: 'icon-badge amber', style: { width: '56px', height: '56px' } }, icono('Trophy', 28)),
-          h('h2', { className: 'title-lg' }, '¡Búsqueda compleja completada!'),
-          h(
-            'p',
-            { className: 'text-sm-muted font-mono-tabular' },
-            `${busqueda.total} elementos · ${segundosBusqueda} s · ${fallosBusqueda} errores · Puntuación: ${pct}%`,
-          ),
-          h(
-            'button',
-            { type: 'button', className: 'btn btn-dark', onClick: reiniciar },
-            icono('RotateCcw', 16),
-            h('span', null, 'Nueva cuadrícula'),
-          ),
-        );
-        return;
-      }
+    if (esBusqueda && fase === 'resumen') {
+      const segSeguros = Math.max(1, segundosBusqueda);
+      const factor = 1.1 + busqueda.categoriasNombres.length * 0.45;
+      const pct = Math.max(0, Math.min(100, Math.trunc(100 * ((factor * busqueda.total - fallosBusqueda) / segSeguros))));
+      reemplazarContenido(
+        stageEl,
+        h('div', { className: 'icon-badge amber', style: { width: '56px', height: '56px' } }, icono('Trophy', 28)),
+        h('h2', { className: 'title-lg' }, '¡Búsqueda compleja completada!'),
+        h(
+          'p',
+          { className: 'text-sm-muted font-mono-tabular' },
+          `${busqueda.total} elementos · ${segundosBusqueda} s · ${fallosBusqueda} errores · Puntuación: ${pct}%`,
+        ),
+        h(
+          'button',
+          { type: 'button', className: 'btn btn-dark', onClick: reiniciar },
+          icono('RotateCcw', 16),
+          h('span', null, 'Nueva cuadrícula'),
+        ),
+        crearAvisoTeclado(),
+      );
+      return;
+    }
+
+    if (esBusqueda && fase === 'activo') {
       renderBusqueda();
       return;
     }
 
     if (fase === 'intro') {
+      if (esBusqueda && busqueda) {
+        reemplazarContenido(
+          stageEl,
+          h('div', { className: 'mt-flash-label' }, 'Orden a seguir'),
+          h(
+            'div',
+            {
+              className: 'mt-flash-text',
+              style: { fontSize: 'clamp(2rem, 5vw, 3.25rem)' },
+            },
+            busqueda.ejemploOrden,
+          ),
+          h(
+            'p',
+            { className: 'text-sm-muted', style: { maxWidth: '34rem' } },
+            'Memoriza el orden y pulsa para mostrar la tabla. No habrá marcas ni el orden fijo durante la partida.',
+          ),
+          h(
+            'button',
+            { type: 'button', className: 'btn btn-amber', onClick: iniciarRonda },
+            icono('Play', 16),
+            h('span', null, 'Empezar sesión'),
+          ),
+          crearAvisoTeclado(),
+        );
+        return;
+      }
+
       const descripciones = {
         mt_flash_reves: 'Verás una cifra en un destello breve. Escríbela exactamente al revés.',
         mt_flash_secuencias_reves: 'Las cifras aparecerán una a una en flashes independientes. Al final anótalas todas en orden inverso.',
         mt_flash_operacion: 'Aparecerán asignaciones como A = 2 y B = 5 una tras otra. Después resuelve la operación indicada.',
-        mt_recordar_cifra: 'Primero memorizarás una cifra inicial. Después resolverás operaciones encadenadas y, al final, combinarás el último resultado con la cifra recordada.',
+        mt_recordar_cifra: 'Verás una cifra inicial en flash. Después resolverás operaciones encadenadas y, al final, combinarás el último resultado con la cifra recordada.',
         mt_simbolos_colores: 'Cada cifra aparecerá sobre un color distinto en flash. Después te preguntaremos una operación mostrando solo los colores.',
       };
       reemplazarContenido(
@@ -699,6 +714,7 @@ export function MemoriaTrabajoApp({
           icono('Play', 16),
           h('span', null, 'Empezar sesión'),
         ),
+        crearAvisoTeclado(),
       );
       return;
     }
@@ -748,30 +764,6 @@ export function MemoriaTrabajoApp({
           h('div', { className: 'mt-flash-text' }, item.texto),
         );
       }
-      return;
-    }
-
-    if (fase === 'memorizar') {
-      reemplazarContenido(
-        stageEl,
-        renderBarraProgreso(),
-        h('div', { className: 'mt-flash-label' }, 'Cifra a recordar'),
-        h('div', { className: 'mt-flash-text' }, String(retoActual.cifraBase)),
-        h('p', { className: 'text-xs-muted' }, 'Guárdala en memoria. La necesitarás en la operación final.'),
-        h(
-          'button',
-          {
-            type: 'button',
-            className: 'btn btn-amber',
-            onClick: () => {
-              fase = 'pregunta';
-              renderStage();
-            },
-          },
-          icono('ArrowRight', 16),
-          h('span', null, 'Ya la recuerdo · Empezar operaciones'),
-        ),
-      );
       return;
     }
 
@@ -883,6 +875,7 @@ export function MemoriaTrabajoApp({
           icono('ArrowRight', 16),
           h('span', null, rondaActual >= config.rondas ? 'Ver resumen' : 'Siguiente ronda'),
         ),
+        crearAvisoTeclado(),
       );
       return;
     }
@@ -900,6 +893,7 @@ export function MemoriaTrabajoApp({
           icono('RotateCcw', 16),
           h('span', null, 'Repetir sesión'),
         ),
+        crearAvisoTeclado(),
       );
     }
   };
@@ -911,14 +905,15 @@ export function MemoriaTrabajoApp({
       sigIndiceBusqueda = 0;
       fallosBusqueda = 0;
       segundosBusqueda = 0;
-      fase = 'activo';
-      iniciarRelojBusqueda();
+      feedbackMostradoEn = Date.now();
+      fase = 'intro';
     } else {
       rondaActual = 0;
       aciertos = 0;
       fallos = 0;
       retoActual = null;
       feedbackActual = null;
+      feedbackMostradoEn = Date.now();
       fase = 'intro';
     }
     renderMetaYHistorial();
@@ -926,6 +921,34 @@ export function MemoriaTrabajoApp({
     renderControles();
     renderStage();
   }
+
+  const destruirTeclado = registrarAtajoCualquierTecla(
+    () => {
+      if (fase === 'feedback') {
+        avanzarOResumen();
+        return true;
+      }
+      if (fase === 'intro') {
+        iniciarRonda();
+        return true;
+      }
+      if (fase === 'resumen') {
+        reiniciar();
+        return true;
+      }
+      return false;
+    },
+    {
+      activo: () => !destruido,
+      obtenerMarca: () => feedbackMostradoEn,
+    },
+  );
+
+  const desmontar = () => {
+    destruido = true;
+    limpiarTimers();
+    destruirTeclado();
+  };
 
   reiniciar();
 
@@ -941,12 +964,12 @@ export function MemoriaTrabajoApp({
           type: 'button',
           className: 'btn-link-back',
           onClick: () => {
-            limpiarTimers();
+            desmontar();
             if (alVolver) alVolver();
           },
         },
         icono('ArrowLeft', 16),
-        h('span', null, 'Volver a Otras habilidades'),
+        h('span', null, 'Volver a Memoria de trabajo'),
       ),
       metaHeaderEl,
     ),
@@ -977,9 +1000,6 @@ export function MemoriaTrabajoApp({
 
   return {
     el,
-    destruir: () => {
-      destruido = true;
-      limpiarTimers();
-    },
+    destruir: desmontar,
   };
 }

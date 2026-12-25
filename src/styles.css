@@ -2491,7 +2491,7 @@ select {
   word-break: break-word;
 }
 
-.mt-complex-cell:hover:not(:disabled) {
+.mt-complex-cell:hover {
   background: var(--amber-50);
   border-color: var(--amber-600);
   transform: translateY(-1px);
@@ -2501,7 +2501,7 @@ select {
   opacity: 0.2;
   background: var(--stone-100);
   border-color: var(--border-stone);
-  cursor: default;
+  cursor: pointer;
 }
 
 .mt-complex-cell.is-marked {

@@ -19,20 +19,26 @@
 export const GRUPOS_HABILIDADES = [
   {
     id: 'musica',
+    etiqueta: 'Sección',
     titulo: 'Música',
     subtitulo: 'Entrenamiento auditivo, lectura musical y armonía',
+    descripcion: 'Desarrolla el oído relativo, la lectura en pentagrama y la comprensión armónica con ejercicios progresivos.',
     icono: 'Music',
   },
   {
     id: 'memoria_trabajo',
+    etiqueta: 'Sección',
     titulo: 'Memoria de trabajo',
     subtitulo: 'Retención activa, manipulación mental y atención alternante',
+    descripcion: 'Refuerza la memoria operativa con secuencias inversas, asociaciones visuales, cálculo mental y atención alternante.',
     icono: 'Brain',
   },
   {
     id: 'mecanografia',
+    etiqueta: 'Sección',
     titulo: 'Mecanografía táctil',
     subtitulo: 'Velocidad y precisión en la escritura al tacto',
+    descripcion: 'Gana soltura, ritmo y precisión al teclear sin mirar mediante niveles guiados progresivamente.',
     icono: 'Keyboard',
   },
 ];

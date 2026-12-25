@@ -78,6 +78,7 @@ export function montarAplicacion(raiz) {
   let vista = 'MENU_PRINCIPAL';
   let vistaAnterior = 'MENU_PRINCIPAL';
   let categoriaActiva = 'busqueda';
+  let grupoHabilidadActivo = null;
   let memoriaActivaId = 'mt_flash_reves';
   let ultimoResultado = null;
   let evento = null;
@@ -439,7 +440,10 @@ export function montarAplicacion(raiz) {
         alIrInicio: () => irAVista('MENU_PRINCIPAL'),
         alIrCategorias: () => irAVista('MENU_CATEGORIAS'),
         alIrOlimpiada: () => irAVista('MENU_OLIMPIADA'),
-        alIrOtrasHabilidades: () => irAVista('MENU_OTRAS_HABILIDADES'),
+        alIrOtrasHabilidades: () => {
+          grupoHabilidadActivo = null;
+          irAVista('MENU_OTRAS_HABILIDADES');
+        },
         alIrUsuarios: () => irAVista('USUARIOS'),
       }),
     );
@@ -472,22 +476,41 @@ export function montarAplicacion(raiz) {
         alCambiarUsuario: seleccionarUsuario,
         alIrCategorias: () => irAVista('MENU_CATEGORIAS'),
         alIrOlimpiada: () => irAVista('MENU_OLIMPIADA'),
-        alIrOtrasHabilidades: () => irAVista('MENU_OTRAS_HABILIDADES'),
+        alIrOtrasHabilidades: () => {
+          grupoHabilidadActivo = null;
+          irAVista('MENU_OTRAS_HABILIDADES');
+        },
         alIrUsuarios: () => irAVista('USUARIOS'),
       });
     } else if (vista === 'MENU_OTRAS_HABILIDADES') {
       salida = MenuOtrasHabilidades({
         usuarioActivo,
         historialHabilidades,
-        alVolverInicio: () => irAVista('MENU_PRINCIPAL'),
+        grupoActivo: grupoHabilidadActivo,
+        alVolverInicio: () => {
+          grupoHabilidadActivo = null;
+          irAVista('MENU_PRINCIPAL');
+        },
+        alElegirGrupo: (grupoId) => {
+          grupoHabilidadActivo = grupoId;
+          renderVista();
+        },
+        alVolverGrupos: () => {
+          grupoHabilidadActivo = null;
+          renderVista();
+        },
         alAbrirHabilidad: (habId) => {
           if (habId === 'dictado_musical') {
+            grupoHabilidadActivo = 'musica';
             irAVista('HABILIDAD_DICTADO_MUSICAL');
           } else if (habId === 'teclado_numerico') {
+            grupoHabilidadActivo = 'mecanografia';
             irAVista('HABILIDAD_TECLADO_NUMERICO');
           } else if (habId === 'entrenamiento_armonico') {
+            grupoHabilidadActivo = 'musica';
             irAVista('HABILIDAD_ENTRENAMIENTO_ARMONICO');
           } else if (habId.startsWith('mt_')) {
+            grupoHabilidadActivo = 'memoria_trabajo';
             memoriaActivaId = habId;
             irAVista('HABILIDAD_MEMORIA_TRABAJO');
           }

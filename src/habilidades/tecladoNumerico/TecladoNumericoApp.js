@@ -765,7 +765,7 @@ export function TecladoNumericoApp({
           },
         },
         icono('ArrowLeft', 16),
-        h('span', null, 'Volver a Otras habilidades'),
+        h('span', null, 'Volver a Mecanografía táctil'),
       ),
       metaHeaderEl,
     ),

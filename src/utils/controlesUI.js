@@ -105,3 +105,41 @@ export function registrarTecladoJuego(alAccionar, selectorIgnorado = 'button[dat
   window.addEventListener('keydown', alPulsarTecla);
   return () => window.removeEventListener('keydown', alPulsarTecla);
 }
+
+export const AVISO_CUALQUIER_TECLA = 'O pulsa cualquier tecla del teclado.';
+
+export function crearAvisoTeclado(texto = AVISO_CUALQUIER_TECLA) {
+  return h('span', { className: 'text-xs-muted' }, texto);
+}
+
+const TECLAS_MODIFICADORAS_ATAJO = new Set([
+  'Shift',
+  'Control',
+  'Alt',
+  'Meta',
+  'CapsLock',
+  'NumLock',
+  'ScrollLock',
+  'AltGraph',
+]);
+
+// Estándar para ejercicios por rondas/flash: permite activar Empezar sesión,
+// Siguiente ronda y Repetir sesión pulsando cualquier tecla no modificadora.
+export function registrarAtajoCualquierTecla(
+  alAccionar,
+  { activo = () => true, obtenerMarca = () => 0, esperaMs = 160 } = {},
+) {
+  const alPulsarTecla = (e) => {
+    if (!activo()) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (TECLAS_MODIFICADORAS_ATAJO.has(e.key)) return;
+    if (Date.now() - obtenerMarca() < esperaMs) return;
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (alAccionar(e) !== false) {
+      e.preventDefault();
+    }
+  };
+  window.addEventListener('keydown', alPulsarTecla);
+  return () => window.removeEventListener('keydown', alPulsarTecla);
+}

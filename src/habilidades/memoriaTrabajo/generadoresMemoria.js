@@ -58,7 +58,7 @@ export const NIVELES_POR_EJERCICIO = {
     { nivel: 4, titulo: 'Nivel 4 · 6 flashes', etiquetaCorta: '6 cifras', resumen: '6 cifras consecutivas para invertir al final.', longitud: 6 },
   ],
   mt_flash_operacion: [
-    { nivel: 1, titulo: 'Nivel 1 · 2 letras (+ / −)', etiquetaCorta: 'A, B', resumen: 'Memoriza A y B en flash y calcula A + B o A − B.', vars: 2, ops: 'basico' },
+    { nivel: 1, titulo: 'Nivel 1 · 2 letras (+ / −)', etiquetaCorta: 'A, B', resumen: 'Memoriza A y B en orden aleatorio y calcula (+ o −, admite negativos).', vars: 2, ops: 'basico' },
     { nivel: 2, titulo: 'Nivel 2 · 2 letras (+ / − / ×)', etiquetaCorta: 'A, B · ×', resumen: 'Incluye multiplicaciones con dos variables en flash.', vars: 2, ops: 'medio' },
     { nivel: 3, titulo: 'Nivel 3 · 3 letras', etiquetaCorta: 'A, B, C', resumen: 'Tres variables en flash y operaciones combinadas.', vars: 3, ops: 'avanzado' },
     { nivel: 4, titulo: 'Nivel 4 · 4 letras', etiquetaCorta: 'A, B, C, D', resumen: 'Cuatro variables en flash y cálculo encadenado.', vars: 4, ops: 'experto' },
@@ -118,78 +118,70 @@ export function generarFlashSecuenciaReves(nivel = 1) {
   };
 }
 
-// 3. Flash y operación (A=2, B=5 -> A + B)
+// 3. Flash y operación (A=2, B=5 en orden aleatorio -> A + B, B − A, etc., admite negativos)
 export function generarFlashOperacion(nivel = 1) {
   const cfg = NIVELES_POR_EJERCICIO.mt_flash_operacion.find((n) => n.nivel === nivel) || NIVELES_POR_EJERCICIO.mt_flash_operacion[0];
-  const letras = ['A', 'B', 'C', 'D'].slice(0, cfg.vars);
-  const asignaciones = letras.map((letra) => ({
+  const letrasBase = ['A', 'B', 'C', 'D'].slice(0, cfg.vars);
+  // Barajar también el orden en que se presentan las asignaciones en flash
+  const letrasPresentacion = barajar(letrasBase);
+  const asignaciones = letrasPresentacion.map((letra) => ({
     letra,
     valor: azarEntero(2, 9),
   }));
-  const [a, b, c, d] = asignaciones.map((x) => x.valor);
+  // Barajar independientemente el orden en que aparecen las letras en la operación pedida
+  const orden = barajar(asignaciones);
 
   let expresion = '';
   let respuesta = 0;
   let calculo = '';
 
   if (cfg.vars === 2) {
+    const [x, y] = orden;
     const op = cfg.ops === 'basico' ? azar(['+', '-']) : azar(['+', '-', '×']);
     if (op === '+') {
-      expresion = 'A + B';
-      respuesta = a + b;
-      calculo = `${a} + ${b} = ${respuesta}`;
+      expresion = `${x.letra} + ${y.letra}`;
+      respuesta = x.valor + y.valor;
+      calculo = `${x.valor} + ${y.valor} = ${respuesta}`;
     } else if (op === '-') {
-      if (a >= b) {
-        expresion = 'A − B';
-        respuesta = a - b;
-        calculo = `${a} − ${b} = ${respuesta}`;
-      } else {
-        expresion = 'B − A';
-        respuesta = b - a;
-        calculo = `${b} − ${a} = ${respuesta}`;
-      }
+      expresion = `${x.letra} − ${y.letra}`;
+      respuesta = x.valor - y.valor;
+      calculo = `${x.valor} − ${y.valor} = ${respuesta}`;
     } else {
-      expresion = 'A × B';
-      respuesta = a * b;
-      calculo = `${a} × ${b} = ${respuesta}`;
+      expresion = `${x.letra} × ${y.letra}`;
+      respuesta = x.valor * y.valor;
+      calculo = `${x.valor} × ${y.valor} = ${respuesta}`;
     }
   } else if (cfg.vars === 3) {
+    const [x, y, z] = orden;
     const tipo = azar(['sum_sub', 'mul_add', 'add_mul']);
     if (tipo === 'sum_sub') {
-      const aAdj = Math.max(a, c + 1);
-      asignaciones[0].valor = aAdj;
-      expresion = 'A + B − C';
-      respuesta = aAdj + b - c;
-      calculo = `${aAdj} + ${b} − ${c} = ${respuesta}`;
+      expresion = `${x.letra} + ${y.letra} − ${z.letra}`;
+      respuesta = x.valor + y.valor - z.valor;
+      calculo = `${x.valor} + ${y.valor} − ${z.valor} = ${respuesta}`;
     } else if (tipo === 'mul_add') {
-      expresion = 'A × B + C';
-      respuesta = a * b + c;
-      calculo = `${a} × ${b} + ${c} = ${respuesta}`;
+      expresion = `${x.letra} × ${y.letra} + ${z.letra}`;
+      respuesta = x.valor * y.valor + z.valor;
+      calculo = `${x.valor} × ${y.valor} + ${z.valor} = ${respuesta}`;
     } else {
-      expresion = '(A + B) × C';
-      respuesta = (a + b) * c;
-      calculo = `(${a} + ${b}) × ${c} = ${respuesta}`;
+      expresion = `(${x.letra} + ${y.letra}) × ${z.letra}`;
+      respuesta = (x.valor + y.valor) * z.valor;
+      calculo = `(${x.valor} + ${y.valor}) × ${z.valor} = ${respuesta}`;
     }
   } else {
+    const [x, y, z, w] = orden;
     const tipo = azar(['linear', 'pairs_mul']);
     if (tipo === 'linear') {
-      const sumBase = a + b + c;
-      const dAdj = Math.min(d, sumBase - 1);
-      asignaciones[3].valor = dAdj;
-      expresion = 'A + B + C − D';
-      respuesta = sumBase - dAdj;
-      calculo = `${a} + ${b} + ${c} − ${dAdj} = ${respuesta}`;
+      expresion = `${x.letra} + ${y.letra} + ${z.letra} − ${w.letra}`;
+      respuesta = x.valor + y.valor + z.valor - w.valor;
+      calculo = `${x.valor} + ${y.valor} + ${z.valor} − ${w.valor} = ${respuesta}`;
     } else {
-      expresion = 'A × B + C − D';
-      const val = a * b + c - d;
-      if (val < 0) {
-        expresion = 'A × B + C + D';
-        respuesta = a * b + c + d;
-        calculo = `${a} × ${b} + ${c} + ${d} = ${respuesta}`;
-      } else {
-        respuesta = val;
-        calculo = `${a} × ${b} + ${c} − ${d} = ${respuesta}`;
-      }
+      const ultimoOp = azar(['−', '+']);
+      expresion = `${x.letra} × ${y.letra} + ${z.letra} ${ultimoOp} ${w.letra}`;
+      respuesta =
+        ultimoOp === '−'
+          ? x.valor * y.valor + z.valor - w.valor
+          : x.valor * y.valor + z.valor + w.valor;
+      calculo = `${x.valor} × ${y.valor} + ${z.valor} ${ultimoOp} ${w.valor} = ${respuesta}`;
     }
   }
 
@@ -197,7 +189,7 @@ export function generarFlashOperacion(nivel = 1) {
     asignaciones,
     expresion,
     respuesta,
-    explicacion: `${asignaciones.map((x) => `${x.letra}=${x.valor}`).join(', ')} → ${calculo}`,
+    explicacion: `${asignaciones.map((v) => `${v.letra}=${v.valor}`).join(', ')} → ${calculo}`,
   };
 }
 
@@ -310,9 +302,8 @@ export function generarSimbolosColores(nivel = 1) {
   let calculo = '';
 
   if (cfg.pares === 2) {
-    let [p1, p2] = orden;
+    const [p1, p2] = orden;
     const op = cfg.modo === 'basico' ? azar(['+', '−']) : azar(['×', '+', '−']);
-    if (op === '−' && p1.valor < p2.valor) [p1, p2] = [p2, p1];
     tokens.push({ tipo: 'color', ...p1 }, { tipo: 'op', texto: op }, { tipo: 'color', ...p2 });
     respuesta = op === '+' ? p1.valor + p2.valor : op === '−' ? p1.valor - p2.valor : p1.valor * p2.valor;
     calculo = `${p1.valor} ${op} ${p2.valor} = ${respuesta}`;
@@ -320,28 +311,15 @@ export function generarSimbolosColores(nivel = 1) {
     const [p1, p2, p3] = orden;
     const tipo = azar(['add_sub', 'mul_add']);
     if (tipo === 'add_sub') {
-      const val = p1.valor + p2.valor - p3.valor;
-      if (val >= 0) {
-        tokens.push(
-          { tipo: 'color', ...p1 },
-          { tipo: 'op', texto: '+' },
-          { tipo: 'color', ...p2 },
-          { tipo: 'op', texto: '−' },
-          { tipo: 'color', ...p3 },
-        );
-        respuesta = val;
-        calculo = `${p1.valor} + ${p2.valor} − ${p3.valor} = ${respuesta}`;
-      } else {
-        tokens.push(
-          { tipo: 'color', ...p1 },
-          { tipo: 'op', texto: '+' },
-          { tipo: 'color', ...p2 },
-          { tipo: 'op', texto: '+' },
-          { tipo: 'color', ...p3 },
-        );
-        respuesta = p1.valor + p2.valor + p3.valor;
-        calculo = `${p1.valor} + ${p2.valor} + ${p3.valor} = ${respuesta}`;
-      }
+      tokens.push(
+        { tipo: 'color', ...p1 },
+        { tipo: 'op', texto: '+' },
+        { tipo: 'color', ...p2 },
+        { tipo: 'op', texto: '−' },
+        { tipo: 'color', ...p3 },
+      );
+      respuesta = p1.valor + p2.valor - p3.valor;
+      calculo = `${p1.valor} + ${p2.valor} − ${p3.valor} = ${respuesta}`;
     } else {
       tokens.push(
         { tipo: 'color', ...p1 },
@@ -355,8 +333,7 @@ export function generarSimbolosColores(nivel = 1) {
     }
   } else {
     const [p1, p2, p3, p4] = orden;
-    const val = p1.valor + p2.valor + p3.valor - p4.valor;
-    if (val >= 0 && Math.random() < 0.5) {
+    if (Math.random() < 0.5) {
       tokens.push(
         { tipo: 'color', ...p1 },
         { tipo: 'op', texto: '+' },
@@ -366,7 +343,7 @@ export function generarSimbolosColores(nivel = 1) {
         { tipo: 'op', texto: '−' },
         { tipo: 'color', ...p4 },
       );
-      respuesta = val;
+      respuesta = p1.valor + p2.valor + p3.valor - p4.valor;
       calculo = `${p1.valor} + ${p2.valor} + ${p3.valor} − ${p4.valor} = ${respuesta}`;
     } else {
       tokens.push(
@@ -393,11 +370,11 @@ export function generarSimbolosColores(nivel = 1) {
 
 // 6. Búsqueda compleja (categorías intercaladas)
 const CATEGORIAS_BUSQUEDA = {
-  numeros: { nombre: 'Números', items: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] },
-  letras: { nombre: 'Letras', items: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'] },
-  notas: { nombre: 'Notas', items: ['DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SI'] },
-  dias: { nombre: 'Días', items: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] },
-  meses: { nombre: 'Meses', items: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] },
+  numeros: { nombre: 'Números', etiquetaOrden: 'Nº', items: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'] },
+  letras: { nombre: 'Letras', etiquetaOrden: 'letra', items: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'] },
+  notas: { nombre: 'Notas', etiquetaOrden: 'nota', items: ['DO', 'RE', 'MI', 'FA', 'SOL', 'LA', 'SI'] },
+  dias: { nombre: 'Días', etiquetaOrden: 'día', items: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'] },
+  meses: { nombre: 'Meses', etiquetaOrden: 'mes', items: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'] },
 };
 
 export function generarBusquedaCompleja(nivel = 1) {
@@ -415,8 +392,7 @@ export function generarBusquedaCompleja(nivel = 1) {
     }
   }
 
-  const ejemploCount = Math.min(secuenciaOrdenada.length, cfg.cats.length + 2);
-  const ejemploOrden = secuenciaOrdenada.slice(0, ejemploCount).map((x) => x.etiqueta).join(', ') + '…';
+  const ejemploOrden = cfg.cats.map((id) => CATEGORIAS_BUSQUEDA[id].etiquetaOrden).join(', ');
 
   return {
     nivel: cfg.nivel,

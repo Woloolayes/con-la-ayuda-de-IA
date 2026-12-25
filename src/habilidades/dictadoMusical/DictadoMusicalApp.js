@@ -1042,7 +1042,7 @@ export function DictadoMusicalApp({
           },
         },
         icono('ArrowLeft', 16),
-        h('span', null, 'Volver a Otras habilidades'),
+        h('span', null, 'Volver a Música'),
       ),
       h(
         'div',
