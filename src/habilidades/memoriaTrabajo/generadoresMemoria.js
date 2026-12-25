@@ -379,9 +379,10 @@ const CATEGORIAS_BUSQUEDA = {
 
 export function generarBusquedaCompleja(nivel = 1) {
   const cfg = NIVELES_POR_EJERCICIO.mt_busqueda_compleja.find((n) => n.nivel === nivel) || NIVELES_POR_EJERCICIO.mt_busqueda_compleja[0];
+  const catsOrden = barajar(cfg.cats);
   const secuenciaOrdenada = [];
   for (let r = 0; r < cfg.rondas; r++) {
-    for (const catId of cfg.cats) {
+    for (const catId of catsOrden) {
       const cat = CATEGORIAS_BUSQUEDA[catId];
       secuenciaOrdenada.push({
         id: `${catId}_${r}`,
@@ -392,14 +393,14 @@ export function generarBusquedaCompleja(nivel = 1) {
     }
   }
 
-  const ejemploOrden = cfg.cats.map((id) => CATEGORIAS_BUSQUEDA[id].etiquetaOrden).join(', ');
+  const ejemploOrden = catsOrden.map((id) => CATEGORIAS_BUSQUEDA[id].etiquetaOrden).join(', ');
 
   return {
     nivel: cfg.nivel,
     cols: cfg.cols,
     filas: cfg.filas,
     total: secuenciaOrdenada.length,
-    categoriasNombres: cfg.cats.map((id) => CATEGORIAS_BUSQUEDA[id].nombre),
+    categoriasNombres: catsOrden.map((id) => CATEGORIAS_BUSQUEDA[id].nombre),
     ejemploOrden,
     secuenciaOrdenada,
     celdasBarajadas: barajar(secuenciaOrdenada),
