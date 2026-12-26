@@ -251,9 +251,9 @@ function dispararNota(midi, duracionSeg, momentoTone, voz = 1, velocidad = 0.82)
   const respaldo = voz === 2 ? polyRespaldo2 : polyRespaldo1;
 
   if (muestrasListas && sampler) {
-    sampler.triggerAttackRelease(notaTone, Math.max(0.18, duracionSeg), momentoTone, velocidad);
+    sampler.triggerAttackRelease(notaTone, Math.max(0.09, duracionSeg), momentoTone, velocidad);
   } else if (respaldo) {
-    respaldo.triggerAttackRelease(notaTone, Math.max(0.18, duracionSeg), momentoTone, velocidad * 0.72);
+    respaldo.triggerAttackRelease(notaTone, Math.max(0.09, duracionSeg), momentoTone, velocidad * 0.72);
   }
 }
 
@@ -282,7 +282,7 @@ export async function sonarNotaPiano(midi, duracionSeg = 0.65, voz = 1, { instru
   }
 }
 
-// Paso 1: Tónica arpegiada y grados principales de entonación (sin pistas de notas iniciales)
+// Preparación previa al dictado: 4.ª (IV), acorde de la tonalidad (I) y séptima de dominante (V7), arpegiados
 export async function reproducirTonicaYEntonacion(dictado, bpm = 72, { alPaso, alTerminar } = {}) {
   detenerReproduccionPiano();
   if (estaSilenciado()) {
@@ -298,76 +298,56 @@ export async function reproducirTonicaYEntonacion(dictado, bpm = 72, { alPaso, a
 
   const Tone = window.Tone;
   const ahora = Tone.now() + 0.06;
-  const { tonalidad, dosVoces } = dictado;
-  const octBase = 4;
+  const { tonalidad } = dictado;
+  // Mantener los arpegios en un registro central cómodo para el oído
+  const octBase = tonalidad.tonicaPc >= 7 ? 3 : 4;
+  const esMenor = tonalidad.modo === 'menor';
 
-  // 1. Arpegio de tónica (I - III - V - VIII) y acorde conjunto
-  const arpegio = [0, 2, 4, 7].map((g) => construirNotaDesdeGrado(tonalidad, g, octBase));
-  const pasoArpSeg = 0.28;
+  const secuenciaArpegios = [
+    {
+      etiqueta: '4.ª (IV grado · subdominante) arpegiado',
+      notas: [3, 5, 7, 10].map((g) => construirNotaDesdeGrado(tonalidad, g, octBase, 0)),
+    },
+    {
+      etiqueta: esMenor
+        ? 'Acorde de la tonalidad (I menor) arpegiado'
+        : 'Acorde mayor de la tonalidad (I) arpegiado',
+      notas: [0, 2, 4, 7].map((g) => construirNotaDesdeGrado(tonalidad, g, octBase, 0)),
+    },
+    {
+      etiqueta: 'Acorde de séptima de dominante (V7) arpegiado',
+      notas: [
+        { g: 4, alt: 0 },
+        { g: 6, alt: esMenor ? 1 : 0 },
+        { g: 8, alt: 0 },
+        { g: 10, alt: 0 },
+      ].map((item) => construirNotaDesdeGrado(tonalidad, item.g, octBase, item.alt)),
+    },
+  ];
 
-  if (alPaso) alPaso('Arpegio y acorde de tónica');
-  arpegio.forEach((n, idx) => {
-    dispararNota(n.midi, 0.9, ahora + idx * pasoArpSeg, 1, 0.78);
-  });
+  const pasoArpSeg = Math.max(0.24, Math.min(0.34, 22 / Math.max(50, bpm)));
+  const pausaEntreAcordes = 0.42;
+  let cursor = ahora;
 
-  // Acorde pleno
-  const tAcorde = ahora + arpegio.length * pasoArpSeg + 0.12;
-  arpegio.forEach((n) => {
-    dispararNota(n.midi, 1.0, tAcorde, 1, 0.65);
-  });
-  if (dosVoces) {
-    const bajoTonica = construirNotaDesdeGrado(tonalidad, 0, 3);
-    dispararNota(bajoTonica.midi, 1.0, tAcorde, 2, 0.75);
-  }
-
-  // 2. Breve ejercicio de entonación de grados principales:
-  // Mayor: I - III - V - IV - II - V - I | Menor: I - III - V - IV - II - #VII - I
-  const gradosEntonacion =
-    tonalidad.modo === 'menor'
-      ? [
-          { g: 0, alt: 0 },
-          { g: 2, alt: 0 },
-          { g: 4, alt: 0 },
-          { g: 3, alt: 0 },
-          { g: 1, alt: 0 },
-          { g: 6, alt: 1 },
-          { g: 7, alt: 0 },
-        ]
-      : [
-          { g: 0, alt: 0 },
-          { g: 2, alt: 0 },
-          { g: 4, alt: 0 },
-          { g: 3, alt: 0 },
-          { g: 1, alt: 0 },
-          { g: 4, alt: 0 },
-          { g: 0, alt: 0 },
-        ];
-
-  const inicioEntonacion = tAcorde + 1.25;
-  const segGrado = Math.max(0.38, Math.min(0.6, 42 / Math.max(50, bpm)));
-
-  const tEntMs = Math.round((inicioEntonacion - ahora) * 1000);
-  timersActivos.push(
-    window.setTimeout(() => {
-      if (alPaso) alPaso('Entonación de grados principales de la tonalidad');
-    }, tEntMs),
-  );
-
-  gradosEntonacion.forEach((item, idx) => {
-    const nota = construirNotaDesdeGrado(tonalidad, item.g, octBase, item.alt);
-    const esUltima = idx === gradosEntonacion.length - 1;
-    dispararNota(
-      nota.midi,
-      esUltima ? segGrado * 1.45 : segGrado * 0.9,
-      inicioEntonacion + idx * segGrado,
-      1,
-      0.8,
+  secuenciaArpegios.forEach((bloque) => {
+    const tInicioBloque = cursor;
+    const msAviso = Math.max(0, Math.round((tInicioBloque - ahora) * 1000));
+    timersActivos.push(
+      window.setTimeout(() => {
+        if (alPaso) alPaso(bloque.etiqueta);
+      }, msAviso),
     );
+
+    bloque.notas.forEach((nota, idx) => {
+      const esUltima = idx === bloque.notas.length - 1;
+      const durNota = (bloque.notas.length - idx) * pasoArpSeg + (esUltima ? 0.52 : 0.42);
+      dispararNota(nota.midi, durNota, tInicioBloque + idx * pasoArpSeg, 1, idx === 0 ? 0.84 : 0.76);
+    });
+
+    cursor += bloque.notas.length * pasoArpSeg + pausaEntreAcordes;
   });
 
-  const durTotalMs = Math.round(
-    (inicioEntonacion - ahora + gradosEntonacion.length * segGrado + 0.55) * 1000,
-  );
+  const durTotalMs = Math.round((cursor - ahora + 0.55) * 1000);
   timersActivos.push(
     window.setTimeout(() => {
       if (alTerminar) alTerminar();
@@ -425,7 +405,7 @@ export async function reproducirSegmento(segmento, bpm = 72, { alPaso, alTermina
   const iniciosUnicos = new Map();
   for (const ev of segmento.eventos) {
     const tNota = ahora + offsetSeg + ev.inicioEnNegras * segPorNegra;
-    const durSeg = Math.max(0.18, ev.duracionEnNegras * segPorNegra * 0.96);
+    const durSeg = Math.max(0.09, ev.duracionEnNegras * segPorNegra * 0.94);
     const vel = ev.voz === 1 ? 0.86 : 0.78;
     dispararNota(ev.midi, durSeg, tNota, ev.voz, vel);
 

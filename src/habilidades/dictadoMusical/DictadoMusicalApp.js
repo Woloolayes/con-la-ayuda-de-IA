@@ -30,7 +30,6 @@ import {
 import { asegurarToneJs, asegurarVexFlow } from './cargadorCdn.js';
 import { renderizarPartituraVexFlow } from './partituraVexFlow.js';
 import {
-  COMPASES_INFO,
   FIGURAS_VEX,
   LISTA_FIGURAS_EDITOR,
   NIVELES_DICTADO,
@@ -58,6 +57,7 @@ export function DictadoMusicalApp({
     bpm: 72,
     voz1Activa: true,
     voz2Activa: true,
+    preparacionPrevia: true,
     silenciarAlPonerNota: false,
   };
 
@@ -70,7 +70,15 @@ export function DictadoMusicalApp({
   let modoAlteracion = 'auto';
   let evaluacion = null;
 
+  // Estado de edición ágil: historial para deshacer, compás activo y tuplet en curso
+  let historialEdicion = [];
+  let ultimoCompasEditado = 0;
+  let ultimaVozEditada = 1;
+  let tupletActivo = null; // { figId, compasIdx, voz, id, insertadas, numNotes }
+  let seqTupletAlumno = 0;
+
   let reproduciendoTipo = null; // null | 'tonica' | 'completo' | 'fragA' | 'fragB' | 'fragC' | 'fragD' | 'final' | 'mi_ficha'
+  let tokenReprod = 0;
   let mensajeEstadoReprod = '';
   let estadoPiano = 'pendiente';
   let controladorPartitura = null;
@@ -110,6 +118,7 @@ export function DictadoMusicalApp({
   });
 
   const detenerTodo = () => {
+    tokenReprod += 1;
     detenerReproduccionPiano();
     reproduciendoTipo = null;
     mensajeEstadoReprod = '';
@@ -142,12 +151,20 @@ export function DictadoMusicalApp({
     modoVista = 'ficha';
     escuchas = 0;
     herramientaBorrar = false;
+    historialEdicion = [];
+    ultimoCompasEditado = 0;
+    ultimaVozEditada = 1;
+    tupletActivo = null;
 
-    // Ajustar figura inicial válida para el compás
-    if (dictado.compas.texto === '6/8' && figuraEditor === 'w') {
-      figuraEditor = 'qd';
-    } else if (dictado.compas.texto === '2/4' && (figuraEditor === 'w' || figuraEditor === 'hd')) {
-      figuraEditor = 'q';
+    // Ajustar figura inicial válida para el compás y nivel
+    const figAct = FIGURAS_VEX[figuraEditor];
+    if (
+      !figAct ||
+      figAct.negras > dictado.compas.negrasPorCompas + 0.002 ||
+      (dictado.compas.ternario && (figuraEditor === 'h' || figuraEditor === 'w')) ||
+      (!nivelInfo.figurasPermitidas.includes(figuraEditor) && figuraEditor !== 'q' && figuraEditor !== '8')
+    ) {
+      figuraEditor = dictado.compas.ternario ? 'qd' : 'q';
     }
 
     configurarVocesActivas({
@@ -174,7 +191,7 @@ export function DictadoMusicalApp({
         h(
           'span',
           { style: { fontSize: '0.875rem', fontWeight: '500', color: '#92400e' } },
-          'El sonido global está silenciado. Actívalo para escuchar la entonación y los fragmentos del dictado.',
+          'El sonido global está silenciado. Actívalo para escuchar la preparación armónica y los fragmentos del dictado.',
         ),
         h(
           'button',
@@ -301,7 +318,11 @@ export function DictadoMusicalApp({
         },
       },
       ...nivelInfo.compasesPermitidos.map((cTxt) =>
-        h('option', { value: cTxt, selected: config.compasTexto === cTxt }, `Compás ${cTxt}`),
+        h(
+          'option',
+          { value: cTxt, selected: config.compasTexto === cTxt },
+          `Compás ${cTxt}${['6/8', '9/8', '12/8'].includes(cTxt) ? ' (ternario)' : ''}`,
+        ),
       ),
     );
     selectCompas.value = config.compasTexto;
@@ -349,25 +370,61 @@ export function DictadoMusicalApp({
     );
   };
 
-  const iniciarTonicaYEntonacion = async () => {
+  const iniciarPreparacionArpegiada = async () => {
     if (reproduciendoTipo === 'tonica') {
       detenerTodo();
       return;
     }
     await asegurarAudioListo();
     detenerTodo();
+    const miToken = tokenReprod;
     reproduciendoTipo = 'tonica';
-    mensajeEstadoReprod = 'Preparando tonalidad y entonación...';
+    mensajeEstadoReprod = 'Preparación: IV · I · V7 arpegiados...';
     renderTransporte();
 
     reproducirTonicaYEntonacion(dictado, config.bpm, {
       alPaso: (texto) => {
+        if (miToken !== tokenReprod) return;
         mensajeEstadoReprod = texto;
         renderTransporte();
       },
       alTerminar: () => {
+        if (miToken !== tokenReprod) return;
         reproduciendoTipo = null;
         mensajeEstadoReprod = '';
+        renderTransporte();
+      },
+    });
+  };
+
+  const ejecutarSegmento = (segmento, tipo, miToken) => {
+    if (miToken !== tokenReprod) return;
+    reproduciendoTipo = tipo;
+    mensajeEstadoReprod = segmento.etiqueta;
+    renderTransporte();
+
+    reproducirSegmento(segmento, config.bpm, {
+      alPaso: (ev) => {
+        if (miToken !== tokenReprod) return;
+        if (ev.tipo === 'claqueta') {
+          mensajeEstadoReprod = `Claqueta previa: pulso ${ev.pulso} / ${ev.totalPulsos}`;
+          renderTransporte();
+        } else if (ev.tipo === 'nota') {
+          controladorPartitura?.actualizarCursor({
+            compasIdx: ev.compasIdx,
+            inicioEnCompas: ev.inicioEnCompas,
+          });
+          mensajeEstadoReprod = `${segmento.etiqueta} · Compás ${ev.compasIdx + 1}${ev.esEnlace ? ' (enlace)' : ''}`;
+          renderTransporte();
+        } else if (ev.tipo === 'fin') {
+          controladorPartitura?.actualizarCursor({ compasIdx: -1 });
+        }
+      },
+      alTerminar: () => {
+        if (miToken !== tokenReprod) return;
+        reproduciendoTipo = null;
+        mensajeEstadoReprod = '';
+        controladorPartitura?.actualizarCursor({ compasIdx: -1 });
         renderTransporte();
       },
     });
@@ -380,10 +437,10 @@ export function DictadoMusicalApp({
     }
     await asegurarAudioListo();
     detenerTodo();
+    const miToken = tokenReprod;
 
     let segmento;
     if (tipo === 'mi_ficha') {
-      // Construir segmento a partir de lo que escribió el alumno
       const compasesAlumno = fichaAlumno.map((c, idx) => {
         let off1 = 0;
         const notasVoz1 = (c.notasVoz1 || []).map((n) => {
@@ -409,33 +466,27 @@ export function DictadoMusicalApp({
       escuchas += 1;
     }
 
-    reproduciendoTipo = tipo;
-    mensajeEstadoReprod = segmento.etiqueta;
-    renderTransporte();
+    // Antes del dictado completo, tocar IV · I · V7 arpegiados si la opción está activa
+    if (tipo === 'completo' && config.preparacionPrevia) {
+      reproduciendoTipo = 'completo';
+      mensajeEstadoReprod = 'Preparación previa: IV · I · V7 arpegiados...';
+      renderTransporte();
 
-    reproducirSegmento(segmento, config.bpm, {
-      alPaso: (ev) => {
-        if (ev.tipo === 'claqueta') {
-          mensajeEstadoReprod = `Claqueta previa: pulso ${ev.pulso} / ${ev.totalPulsos}`;
+      reproducirTonicaYEntonacion(dictado, config.bpm, {
+        alPaso: (texto) => {
+          if (miToken !== tokenReprod) return;
+          mensajeEstadoReprod = texto;
           renderTransporte();
-        } else if (ev.tipo === 'nota') {
-          controladorPartitura?.actualizarCursor({
-            compasIdx: ev.compasIdx,
-            inicioEnCompas: ev.inicioEnCompas,
-          });
-          mensajeEstadoReprod = `${segmento.etiqueta} · Compás ${ev.compasIdx + 1}${ev.esEnlace ? ' (enlace)' : ''}`;
-          renderTransporte();
-        } else if (ev.tipo === 'fin') {
-          controladorPartitura?.actualizarCursor({ compasIdx: -1 });
-        }
-      },
-      alTerminar: () => {
-        reproduciendoTipo = null;
-        mensajeEstadoReprod = '';
-        controladorPartitura?.actualizarCursor({ compasIdx: -1 });
-        renderTransporte();
-      },
-    });
+        },
+        alTerminar: () => {
+          if (miToken !== tokenReprod) return;
+          ejecutarSegmento(segmento, tipo, miToken);
+        },
+      });
+      return;
+    }
+
+    ejecutarSegmento(segmento, tipo, miToken);
   };
 
   const renderTransporte = () => {
@@ -469,12 +520,15 @@ export function DictadoMusicalApp({
       step: 2,
       value: config.bpm,
       'aria-label': 'Velocidad en pulsaciones por minuto (BPM)',
-      style: { width: '140px', accentColor: '#b45309', cursor: 'pointer' },
+      style: { width: '132px', accentColor: '#b45309', cursor: 'pointer' },
       onInput: (e) => {
         config.bpm = parseInt(e.target.value, 10) || 72;
         labelBpm.textContent = `${config.bpm} BPM`;
       },
     });
+
+    const soloV1 = dictado.dosVoces && config.voz1Activa && !config.voz2Activa;
+    const soloV2 = dictado.dosVoces && !config.voz1Activa && config.voz2Activa;
 
     const controlesVoces = dictado.dosVoces
       ? h(
@@ -485,12 +539,14 @@ export function DictadoMusicalApp({
             'button',
             {
               type: 'button',
-              className: `btn btn-sm ${config.voz1Activa ? 'btn-dark' : 'btn-outline'}`,
+              className: `btn btn-sm ${soloV1 ? 'btn-voice-1' : config.voz1Activa ? 'btn-dark' : 'btn-outline'}`,
+              title: 'Mostrar/escuchar Voz superior (clave de Sol). Cuando se aísla se destaca en azul.',
               onClick: () => {
                 config.voz1Activa = !config.voz1Activa;
                 if (!config.voz1Activa && !config.voz2Activa) config.voz2Activa = true;
                 configurarVocesActivas({ voz1: config.voz1Activa, voz2: config.voz2Activa });
                 renderTransporte();
+                renderPartitura();
               },
             },
             icono(config.voz1Activa ? 'Volume2' : 'VolumeX', 13),
@@ -500,12 +556,14 @@ export function DictadoMusicalApp({
             'button',
             {
               type: 'button',
-              className: `btn btn-sm ${config.voz2Activa ? 'btn-dark' : 'btn-outline'}`,
+              className: `btn btn-sm ${soloV2 ? 'btn-voice-2' : config.voz2Activa ? 'btn-dark' : 'btn-outline'}`,
+              title: 'Mostrar/escuchar Voz inferior (clave de Fa). Cuando se aísla se destaca en ámbar.',
               onClick: () => {
                 config.voz2Activa = !config.voz2Activa;
                 if (!config.voz1Activa && !config.voz2Activa) config.voz1Activa = true;
                 configurarVocesActivas({ voz1: config.voz1Activa, voz2: config.voz2Activa });
                 renderTransporte();
+                renderPartitura();
               },
             },
             icono(config.voz2Activa ? 'Volume2' : 'VolumeX', 13),
@@ -516,7 +574,6 @@ export function DictadoMusicalApp({
 
     reemplazarContenido(
       transporteWrap,
-      // Paso 1 + Dictado completo + Velocidad + Voces
       h(
         'div',
         { className: 'transport-panel stack-sm' },
@@ -548,10 +605,17 @@ export function DictadoMusicalApp({
               {
                 type: 'button',
                 className: `btn btn-sm ${reproduciendoTipo === 'tonica' ? 'btn-amber' : 'btn-outline'}`,
-                onClick: iniciarTonicaYEntonacion,
+                title: 'Toca la 4.ª (IV), acorde de la tonalidad (I) y séptima de dominante (V7), arpegiados',
+                onClick: iniciarPreparacionArpegiada,
               },
               icono('Music', 14, reproduciendoTipo === 'tonica' ? '#ffffff' : '#b45309'),
-              h('span', null, reproduciendoTipo === 'tonica' ? 'Detener entonación' : '1. Tónica y Entonación'),
+              h(
+                'span',
+                null,
+                reproduciendoTipo === 'tonica'
+                  ? 'Detener preparación'
+                  : '1. Arpegios (IV · I · V7)',
+              ),
             ),
             h(
               'button',
@@ -566,8 +630,26 @@ export function DictadoMusicalApp({
                 null,
                 reproduciendoTipo === 'completo'
                   ? 'Detener dictado'
-                  : '2. Dictado completo (con claqueta)',
+                  : '2. Dictado completo',
               ),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: `btn btn-sm ${config.preparacionPrevia ? 'btn-outline' : 'btn-outline'}`,
+                'aria-pressed': String(config.preparacionPrevia),
+                title: 'Incluir automáticamente IV · I · V7 arpegiados antes de reproducir el dictado completo',
+                style: config.preparacionPrevia
+                  ? { borderColor: '#d97706', color: '#92400e', background: 'var(--amber-50)' }
+                  : undefined,
+                onClick: () => {
+                  config.preparacionPrevia = !config.preparacionPrevia;
+                  renderTransporte();
+                },
+              },
+              icono('Check', 13, config.preparacionPrevia ? '#b45309' : '#a8a29e'),
+              h('span', null, config.preparacionPrevia ? 'Prep. IV–I–V7: Sí' : 'Prep. IV–I–V7: No'),
             ),
             reproduciendoTipo
               ? h(
@@ -595,7 +677,6 @@ export function DictadoMusicalApp({
             controlesVoces,
           ),
         ),
-        // Fragmentos progresivos A, B, C, D + Comprobación final
         h(
           'div',
           {
@@ -728,8 +809,9 @@ export function DictadoMusicalApp({
 
     const nivelInfo = obtenerNivelInfo(config.nivel);
     const figurasValidas = LISTA_FIGURAS_EDITOR.filter((f) => {
-      if (f.negras > dictado.compas.negrasPorCompas + 0.001) return false;
-      if (dictado.compas.texto === '6/8' && (f.id === 'h' || f.id === 'w')) return false;
+      if (f.negras > dictado.compas.negrasPorCompas + 0.002) return false;
+      if (dictado.compas.ternario && (f.id === 'h' || f.id === 'w')) return false;
+      if (dictado.compas.ternario && f.tuplet) return false;
       return nivelInfo.figurasPermitidas.includes(f.id) || f.id === 'q' || f.id === '8';
     });
 
@@ -740,106 +822,268 @@ export function DictadoMusicalApp({
       { id: 'n', label: '♮ Becuadro' },
     ];
 
+    const hayNotas = fichaAlumno.some((c) => c.notasVoz1.length > 0 || c.notasVoz2.length > 0);
+    const compActivo = fichaAlumno[ultimoCompasEditado];
+    const hayEnCompActivo = Boolean(
+      compActivo && (compActivo.notasVoz1.length > 0 || compActivo.notasVoz2.length > 0),
+    );
+    const avisoTuplet =
+      tupletActivo && tupletActivo.figId === figuraEditor
+        ? `${FIGURAS_VEX[tupletActivo.figId]?.nombre || 'Grupo'}: ${tupletActivo.insertadas}/${tupletActivo.numNotes} notas`
+        : null;
+
     reemplazarContenido(
       toolbarEditorWrap,
       h(
         'div',
-        { className: 'editor-toolbar flex-between' },
+        { className: 'stack-xs' },
         h(
           'div',
-          { className: 'flex-row', style: { flexWrap: 'wrap', gap: '0.5rem' } },
+          { className: 'editor-toolbar flex-between' },
           h(
             'div',
-            { className: 'segmented-group', role: 'group', 'aria-label': 'Figura rítmica' },
-            ...figurasValidas.map((fig) =>
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: `segmented-btn${!herramientaBorrar && figuraEditor === fig.id ? ' is-active' : ''}`,
-                  title: fig.nombre,
-                  onClick: () => {
-                    herramientaBorrar = false;
-                    figuraEditor = fig.id;
-                    renderToolbarEditor();
-                    renderPartitura();
+            { className: 'flex-row', style: { flexWrap: 'wrap', gap: '0.5rem' } },
+            h(
+              'div',
+              { className: 'segmented-group', role: 'group', 'aria-label': 'Figura rítmica', style: { flexWrap: 'wrap' } },
+              ...figurasValidas.map((fig) =>
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: `segmented-btn${!herramientaBorrar && figuraEditor === fig.id ? ' is-active' : ''}`,
+                    title: fig.nombre,
+                    onClick: () => {
+                      herramientaBorrar = false;
+                      if (figuraEditor !== fig.id) tupletActivo = null;
+                      figuraEditor = fig.id;
+                      renderToolbarEditor();
+                      renderPartitura();
+                    },
                   },
-                },
-                `${fig.simbolo} ${fig.nombre}`,
+                  `${fig.simbolo} ${fig.nombreCorto || fig.nombre}`,
+                ),
+              ),
+            ),
+            h(
+              'div',
+              { className: 'segmented-group', role: 'group', 'aria-label': 'Alteración' },
+              ...alts.map((a) =>
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: `segmented-btn${modoAlteracion === a.id ? ' is-active' : ''}`,
+                    onClick: () => {
+                      modoAlteracion = a.id;
+                      renderToolbarEditor();
+                      renderPartitura();
+                    },
+                  },
+                  a.label,
+                ),
               ),
             ),
           ),
           h(
             'div',
-            { className: 'segmented-group', role: 'group', 'aria-label': 'Alteración' },
-            ...alts.map((a) =>
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: `segmented-btn${modoAlteracion === a.id ? ' is-active' : ''}`,
-                  onClick: () => {
-                    modoAlteracion = a.id;
-                    renderToolbarEditor();
-                    renderPartitura();
-                  },
+            { className: 'flex-row', style: { flexWrap: 'wrap', gap: '0.4rem' } },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-sm btn-outline',
+                disabled: !hayNotas || Boolean(evaluacion),
+                title: 'Deshacer la última nota añadida (Backspace, Delete o Ctrl+Z)',
+                onClick: deshacerUltimaNota,
+              },
+              icono('Undo2', 13),
+              h('span', null, 'Deshacer'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-sm btn-outline',
+                disabled: !hayEnCompActivo || Boolean(evaluacion),
+                title: `Vaciar únicamente el compás ${ultimoCompasEditado + 1}`,
+                onClick: limpiarCompasActivo,
+              },
+              icono('RotateCcw', 13),
+              h('span', null, `Limpiar c. ${ultimoCompasEditado + 1}`),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: `btn btn-sm ${herramientaBorrar ? 'btn-red' : 'btn-outline'}`,
+                title: 'Activar goma para borrar notas con clic izquierdo (útil en táctil)',
+                onClick: () => {
+                  herramientaBorrar = !herramientaBorrar;
+                  renderToolbarEditor();
+                  renderPartitura();
                 },
-                a.label,
-              ),
+              },
+              icono('Trash2', 13),
+              h('span', null, herramientaBorrar ? 'Goma activa' : 'Goma'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: `btn btn-sm ${config.silenciarAlPonerNota ? 'btn-dark' : 'btn-outline'}`,
+                'aria-pressed': String(config.silenciarAlPonerNota),
+                title: 'Silenciar o activar el sonido al colocar notas en el pentagrama',
+                onClick: () => {
+                  config.silenciarAlPonerNota = !config.silenciarAlPonerNota;
+                  renderToolbarEditor();
+                },
+              },
+              icono(config.silenciarAlPonerNota ? 'VolumeX' : 'Volume2', 13),
+              h('span', null, config.silenciarAlPonerNota ? 'Mudo' : 'Sonido'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'btn btn-sm btn-outline',
+                disabled: !hayNotas,
+                onClick: () => {
+                  fichaAlumno = crearFichaVaciaAlumno(dictado);
+                  evaluacion = null;
+                  historialEdicion = [];
+                  tupletActivo = null;
+                  renderCabeceraFicha();
+                  renderToolbarEditor();
+                  renderPartitura();
+                  renderResultado();
+                },
+              },
+              icono('Trash2', 13),
+              h('span', null, 'Vaciar'),
             ),
           ),
         ),
         h(
           'div',
-          { className: 'flex-row', style: { flexWrap: 'wrap', gap: '0.4rem' } },
+          { className: 'flex-between', style: { gap: '0.5rem', padding: '0 0.25rem' } },
           h(
-            'button',
-            {
-              type: 'button',
-              className: `btn btn-sm ${config.silenciarAlPonerNota ? 'btn-dark' : 'btn-outline'}`,
-              'aria-pressed': String(config.silenciarAlPonerNota),
-              title: 'Silenciar o activar el sonido al colocar notas en el pentagrama',
-              onClick: () => {
-                config.silenciarAlPonerNota = !config.silenciarAlPonerNota;
-                renderToolbarEditor();
-              },
-            },
-            icono(config.silenciarAlPonerNota ? 'VolumeX' : 'Volume2', 13),
-            h('span', null, config.silenciarAlPonerNota ? 'Sin sonido al poner' : 'Sonido al poner'),
+            'span',
+            { className: 'text-xs-muted' },
+            'Clic en pentagrama para añadir · Clic derecho sobre una nota para borrar · Backspace / Ctrl+Z deshace',
           ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: `btn btn-sm ${herramientaBorrar ? 'btn-red' : 'btn-outline'}`,
-              onClick: () => {
-                herramientaBorrar = !herramientaBorrar;
-                renderToolbarEditor();
-                renderPartitura();
-              },
-            },
-            icono('Trash2', 13),
-            h('span', null, herramientaBorrar ? 'Modo borrar: Clic en nota' : 'Borrar nota'),
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'btn btn-sm btn-outline',
-              onClick: () => {
-                fichaAlumno = crearFichaVaciaAlumno(dictado);
-                evaluacion = null;
-                renderCabeceraFicha();
-                renderPartitura();
-                renderResultado();
-              },
-            },
-            icono('RotateCcw', 13),
-            h('span', null, 'Vaciar ficha'),
-          ),
+          avisoTuplet
+            ? h(
+                'span',
+                {
+                  className: 'font-mono-tabular',
+                  style: {
+                    fontSize: '0.75rem',
+                    fontWeight: '700',
+                    color: '#92400e',
+                  },
+                },
+                avisoTuplet,
+              )
+            : null,
         ),
       ),
     );
+  };
+
+  const borrarNotaEspecifica = ({ compasIdx, voz, notaIdx }) => {
+    if (modoVista !== 'ficha' || !editorActivo || evaluacion) return;
+    const comp = fichaAlumno[compasIdx];
+    if (!comp) return;
+    const lista = voz === 2 ? comp.notasVoz2 : comp.notasVoz1;
+    const objetivo = lista[notaIdx];
+    if (!objetivo) return;
+
+    const filtrada = lista.filter((_, idx) => idx !== notaIdx);
+    const recalc = recalcularAlteracionesCompas(filtrada, dictado.tonalidad);
+    if (voz === 2) comp.notasVoz2 = recalc;
+    else comp.notasVoz1 = recalc;
+
+    historialEdicion = historialEdicion.filter((item) => item.notaId !== objetivo.id);
+    if (tupletActivo && objetivo.tuplet?.id === tupletActivo.id) {
+      tupletActivo = null;
+    }
+    ultimoCompasEditado = compasIdx;
+    ultimaVozEditada = voz;
+    mensajeEstadoReprod = '';
+
+    renderCabeceraFicha();
+    renderToolbarEditor();
+    renderPartitura();
+  };
+
+  const deshacerUltimaNota = () => {
+    if (modoVista !== 'ficha' || !editorActivo || evaluacion) return;
+
+    // 1. Intentar por pila exacta de inserciones
+    while (historialEdicion.length > 0) {
+      const ult = historialEdicion.pop();
+      const comp = fichaAlumno[ult.compasIdx];
+      if (!comp) continue;
+      const lista = ult.voz === 2 ? comp.notasVoz2 : comp.notasVoz1;
+      const idx = lista.findIndex((n) => n.id === ult.notaId);
+      if (idx >= 0) {
+        const filtrada = lista.filter((_, i) => i !== idx);
+        const recalc = recalcularAlteracionesCompas(filtrada, dictado.tonalidad);
+        if (ult.voz === 2) comp.notasVoz2 = recalc;
+        else comp.notasVoz1 = recalc;
+        if (tupletActivo && ult.tupletId && tupletActivo.id === ult.tupletId) {
+          tupletActivo.insertadas = Math.max(0, tupletActivo.insertadas - 1);
+          if (tupletActivo.insertadas === 0) tupletActivo = null;
+        }
+        ultimoCompasEditado = ult.compasIdx;
+        ultimaVozEditada = ult.voz;
+        renderCabeceraFicha();
+        renderToolbarEditor();
+        renderPartitura();
+        return;
+      }
+    }
+
+    // 2. Respaldo: borrar la última nota del último compás editado (o del último con notas)
+    const ordenComp = [
+      ultimoCompasEditado,
+      ...fichaAlumno.map((_, i) => i).reverse(),
+    ];
+    for (const cIdx of ordenComp) {
+      const comp = fichaAlumno[cIdx];
+      if (!comp) continue;
+      const vozPref = ultimaVozEditada === 2 ? [2, 1] : [1, 2];
+      for (const v of vozPref) {
+        const lista = v === 2 ? comp.notasVoz2 : comp.notasVoz1;
+        if (lista.length > 0) {
+          const recalc = recalcularAlteracionesCompas(lista.slice(0, -1), dictado.tonalidad);
+          if (v === 2) comp.notasVoz2 = recalc;
+          else comp.notasVoz1 = recalc;
+          ultimoCompasEditado = cIdx;
+          ultimaVozEditada = v;
+          renderCabeceraFicha();
+          renderToolbarEditor();
+          renderPartitura();
+          return;
+        }
+      }
+    }
+  };
+
+  const limpiarCompasActivo = () => {
+    if (modoVista !== 'ficha' || !editorActivo || evaluacion) return;
+    const comp = fichaAlumno[ultimoCompasEditado];
+    if (!comp) return;
+    comp.notasVoz1 = [];
+    comp.notasVoz2 = [];
+    historialEdicion = historialEdicion.filter((item) => item.compasIdx !== ultimoCompasEditado);
+    if (tupletActivo && tupletActivo.compasIdx === ultimoCompasEditado) {
+      tupletActivo = null;
+    }
+    renderCabeceraFicha();
+    renderToolbarEditor();
+    renderPartitura();
   };
 
   const insertarNotaEnFicha = ({ compasIdx, voz, infoNota }) => {
@@ -851,54 +1095,101 @@ export function DictadoMusicalApp({
     const lista = voz === 2 ? comp.notasVoz2 : comp.notasVoz1;
     const sumaActual = lista.reduce((acc, n) => acc + (n.negras || 1), 0);
 
-    // Si excede el compás, no añadir (retroalimentación sonora suave de nota sin insertar o aviso)
-    if (sumaActual + fig.negras > dictado.compas.negrasPorCompas + 0.001) {
-      mensajeEstadoReprod = `El compás ${compasIdx + 1} ya está completo (${dictado.compas.texto}). Elige una figura más corta o haz clic en el siguiente compás.`;
+    // Si estamos iniciando un grupo de valoración especial, comprobar que quepa el grupo entero (1 negra)
+    const esContinuacionTuplet = Boolean(
+      fig.tuplet &&
+        tupletActivo &&
+        tupletActivo.figId === fig.id &&
+        tupletActivo.compasIdx === compasIdx &&
+        tupletActivo.voz === voz &&
+        tupletActivo.insertadas < tupletActivo.numNotes,
+    );
+
+    const espacioNecesario = fig.tuplet && !esContinuacionTuplet ? 1 : fig.negras;
+    if (sumaActual + espacioNecesario > dictado.compas.negrasPorCompas + 0.004) {
+      mensajeEstadoReprod = `El compás ${compasIdx + 1} no tiene espacio para ${fig.nombre} (${dictado.compas.texto}). Elige una figura más corta o pasa al siguiente compás.`;
       renderTransporte();
       return;
     }
 
+    let infoTuplet = null;
+    if (fig.tuplet) {
+      if (esContinuacionTuplet) {
+        tupletActivo.insertadas += 1;
+        infoTuplet = {
+          id: tupletActivo.id,
+          numNotes: fig.tuplet.numNotes,
+          notesOccupied: fig.tuplet.notesOccupied,
+          label: fig.tuplet.label,
+        };
+        if (tupletActivo.insertadas >= tupletActivo.numNotes) {
+          tupletActivo = null;
+        }
+      } else {
+        seqTupletAlumno += 1;
+        const nuevoId = `alu-t-${compasIdx}-v${voz}-${seqTupletAlumno}`;
+        tupletActivo = {
+          figId: fig.id,
+          compasIdx,
+          voz,
+          id: nuevoId,
+          insertadas: 1,
+          numNotes: fig.tuplet.numNotes,
+        };
+        infoTuplet = {
+          id: nuevoId,
+          numNotes: fig.tuplet.numNotes,
+          notesOccupied: fig.tuplet.notesOccupied,
+          label: fig.tuplet.label,
+        };
+      }
+    } else {
+      tupletActivo = null;
+    }
+
     const nuevaNota = {
-      id: `alu-c${compasIdx}-v${voz}-${Date.now()}`,
+      id: `alu-c${compasIdx}-v${voz}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       ...infoNota,
       duracionVex: fig.baseDur,
       puntillo: fig.puntillo,
       figuraId: fig.id,
       negras: fig.negras,
+      tuplet: infoTuplet,
       inicioEnCompas: sumaActual,
       bloqueada: false,
     };
 
     const nuevaLista = recalcularAlteracionesCompas([...lista, nuevaNota], dictado.tonalidad);
-    if (voz === 2) {
-      comp.notasVoz2 = nuevaLista;
-    } else {
-      comp.notasVoz1 = nuevaLista;
-    }
+    if (voz === 2) comp.notasVoz2 = nuevaLista;
+    else comp.notasVoz1 = nuevaLista;
+
+    historialEdicion.push({
+      compasIdx,
+      voz,
+      notaId: nuevaNota.id,
+      tupletId: infoTuplet?.id || null,
+    });
+    ultimoCompasEditado = compasIdx;
+    ultimaVozEditada = voz;
 
     if (!config.silenciarAlPonerNota) {
       sonarNotaPiano(infoNota.midi, 0.55, voz);
     }
     mensajeEstadoReprod = '';
     renderCabeceraFicha();
+    renderToolbarEditor();
     renderPartitura();
   };
 
   const manejarClickNota = ({ compasIdx, voz, notaIdx, nota }) => {
     if (modoVista === 'ficha' && editorActivo && herramientaBorrar && !evaluacion) {
-      const comp = fichaAlumno[compasIdx];
-      if (!comp) return;
-      const lista = voz === 2 ? comp.notasVoz2 : comp.notasVoz1;
-      const filtrada = lista.filter((_, idx) => idx !== notaIdx);
-      const recalc = recalcularAlteracionesCompas(filtrada, dictado.tonalidad);
-      if (voz === 2) comp.notasVoz2 = recalc;
-      else comp.notasVoz1 = recalc;
-      renderCabeceraFicha();
-      renderPartitura();
+      borrarNotaEspecifica({ compasIdx, voz, notaIdx });
       return;
     }
-
+    ultimoCompasEditado = compasIdx;
+    ultimaVozEditada = voz;
     sonarNotaPiano(nota.midi, 0.65, voz);
+    renderToolbarEditor();
   };
 
   const corregirFicha = () => {
@@ -929,6 +1220,7 @@ export function DictadoMusicalApp({
     });
 
     renderMetaYHistorial();
+    renderToolbarEditor();
     renderPartitura();
     renderResultado();
   };
@@ -940,10 +1232,14 @@ export function DictadoMusicalApp({
       fichaAlumno,
       evaluacion,
       editorActivo: editorActivo && !herramientaBorrar && !evaluacion,
+      modoBorrar: herramientaBorrar,
       modoAlteracion,
       figuraEditor,
+      voz1Activa: dictado.dosVoces ? config.voz1Activa : true,
+      voz2Activa: dictado.dosVoces ? config.voz2Activa : false,
       alClickEnCompas: insertarNotaEnFicha,
       alClickEnNota: manejarClickNota,
+      alBorrarNota: borrarNotaEspecifica,
     });
   };
 
@@ -1016,6 +1312,42 @@ export function DictadoMusicalApp({
     renderResultado();
   };
 
+  // Atajos de teclado cómodos para borrar/deshacer notas sin cambiar de herramienta
+  const manejarKeydown = (ev) => {
+    const tag = ev.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (modoVista !== 'ficha' || !editorActivo || evaluacion) return;
+
+    const esUndo = (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z';
+    const esBackspace = ev.key === 'Backspace' || ev.key === 'Delete';
+    if (esUndo || esBackspace) {
+      ev.preventDefault();
+      deshacerUltimaNota();
+    }
+  };
+  window.addEventListener('keydown', manejarKeydown);
+
+  // Redimensionar automáticamente la partitura para que siempre quepa entera sin scroll horizontal
+  let resizeTimer = null;
+  let ultimoAnchoSheet = 0;
+  const manejarResize = () => {
+    if (resizeTimer) window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      const nuevoAncho = Math.round(partituraWrap.clientWidth || 0);
+      if (nuevoAncho > 0 && Math.abs(nuevoAncho - ultimoAnchoSheet) >= 24 && !destruido && dictado) {
+        ultimoAnchoSheet = nuevoAncho;
+        renderPartitura();
+      }
+    }, 120);
+  };
+  let resizeObserver = null;
+  if (typeof window.ResizeObserver === 'function') {
+    resizeObserver = new window.ResizeObserver(manejarResize);
+    resizeObserver.observe(partituraWrap);
+  } else {
+    window.addEventListener('resize', manejarResize);
+  }
+
   let destruido = false;
   crearNuevoDictado();
   if (!window.Vex?.Flow) {
@@ -1027,7 +1359,7 @@ export function DictadoMusicalApp({
 
   const el = h(
     'main',
-    { className: 'container-2xl stack-md' },
+    { className: 'container-2xl container-dictado stack-md' },
     h(
       'div',
       { className: 'flex-between' },
@@ -1052,7 +1384,6 @@ export function DictadoMusicalApp({
       ),
     ),
     avisoSilencioWrap,
-    // Selector progresivo de 5 niveles
     h(
       'section',
       { className: 'paper-board card-panel stack-md' },
@@ -1073,7 +1404,6 @@ export function DictadoMusicalApp({
       ),
       nivelesWrap,
     ),
-    // Escenario de estudio y partitura VexFlow
     h(
       'section',
       { className: 'paper-board card-panel stack-md' },
@@ -1083,7 +1413,6 @@ export function DictadoMusicalApp({
       partituraWrap,
       resultadoWrap,
     ),
-    // Historial reciente compacto
     h(
       'section',
       { className: 'card-white stack-sm' },
@@ -1098,6 +1427,13 @@ export function DictadoMusicalApp({
       destruido = true;
       detenerTodo();
       desuscribirAudio();
+      window.removeEventListener('keydown', manejarKeydown);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+      } else {
+        window.removeEventListener('resize', manejarResize);
+      }
     },
   };
 }

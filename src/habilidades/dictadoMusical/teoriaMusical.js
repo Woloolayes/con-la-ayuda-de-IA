@@ -14,7 +14,9 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Teoría musical, progresión pedagógica de dictado (5 niveles), contrapunto a 2 voces y evaluación
+// Teoría musical, progresión pedagógica de dictado (7 niveles), valoración especial, compases ternarios y contrapunto a 2 voces
+
+const EPS = 0.002;
 
 export const NIVELES_DICTADO = [
   {
@@ -30,12 +32,12 @@ export const NIVELES_DICTADO = [
   },
   {
     nivel: 2,
-    titulo: 'Nivel 2 · Elemental',
-    etiquetaCorta: '1 voz · Elemental',
-    resumen: 'Hasta 2 alteraciones · Síncopas, puntillos y 6/8 · 8 compases',
+    titulo: 'Nivel 2 · Elemental y 6/8',
+    etiquetaCorta: '1 voz · Subdiv. ternaria',
+    resumen: 'Hasta 2 alt. · Puntillos, síncopas y subdivisión ternaria · 6/8',
     dosVoces: false,
     compasesPorDefecto: 8,
-    compasesPermitidos: ['2/4', '3/4', '4/4', '6/8'],
+    compasesPermitidos: ['6/8', '2/4', '3/4', '4/4'],
     tonalidadIds: [
       'do_mayor',
       'la_menor',
@@ -52,44 +54,12 @@ export const NIVELES_DICTADO = [
   },
   {
     nivel: 3,
-    titulo: 'Nivel 3 · Intermedio',
-    etiquetaCorta: '1 voz · Intermedio',
-    resumen: 'Hasta 3–4 alteraciones · Sensibles secundarias, cromatismos y flexiones',
+    titulo: 'Nivel 3 · Semicorcheas y Tresillos',
+    etiquetaCorta: '1 voz · 16 y tresillo',
+    resumen: 'Semicorchea, corchea con puntillo, tresillo de corcheas y 6/8 · 9/8',
     dosVoces: false,
     compasesPorDefecto: 8,
-    compasesPermitidos: ['2/4', '3/4', '4/4', '6/8'],
-    tonalidadIds: [
-      'la_mayor',
-      'fas_menor',
-      'mib_mayor',
-      'do_menor',
-      'mi_mayor',
-      'lab_mayor',
-      're_mayor',
-      'sib_mayor',
-      'sol_menor',
-    ],
-    figurasPermitidas: ['h', 'hd', 'q', 'qd', '8'],
-  },
-  {
-    nivel: 4,
-    titulo: 'Nivel 4 · 2 Voces Inicial',
-    etiquetaCorta: '2 voces · Inicial',
-    resumen: 'Doble pentagrama (Sol y Fa) · 3.ªs y 6.ªs paralelas y mov. contrario',
-    dosVoces: true,
-    compasesPorDefecto: 8,
-    compasesPermitidos: ['2/4', '3/4', '4/4'],
-    tonalidadIds: ['do_mayor', 'la_menor', 'sol_mayor', 'fa_mayor', 're_mayor', 'sib_mayor'],
-    figurasPermitidas: ['h', 'hd', 'q', '8'],
-  },
-  {
-    nivel: 5,
-    titulo: 'Nivel 5 · Avanzado (2 Voces)',
-    etiquetaCorta: '2 voces · Avanzado',
-    resumen: 'Contrapunto independiente · Imitaciones, floreos, retardos y flexiones',
-    dosVoces: true,
-    compasesPorDefecto: 8,
-    compasesPermitidos: ['2/4', '3/4', '4/4', '6/8'],
+    compasesPermitidos: ['2/4', '3/4', '4/4', '6/8', '9/8'],
     tonalidadIds: [
       'do_mayor',
       'la_menor',
@@ -102,24 +72,133 @@ export const NIVELES_DICTADO = [
       'la_mayor',
       'mib_mayor',
     ],
-    figurasPermitidas: ['h', 'hd', 'q', 'qd', '8'],
+    figurasPermitidas: ['h', 'hd', 'q', 'qd', '8d', '8', '16', 't3_8'],
+  },
+  {
+    nivel: 4,
+    titulo: 'Nivel 4 · Valoración Especial',
+    etiquetaCorta: '1 voz · 3, 5 y 6',
+    resumen: 'Tresillo, cinquillo, seisillo, cromatismos, sensibles sec. y 6/8 · 9/8 · 12/8',
+    dosVoces: false,
+    compasesPorDefecto: 8,
+    compasesPermitidos: ['2/4', '3/4', '4/4', '6/8', '9/8', '12/8'],
+    tonalidadIds: [
+      'la_mayor',
+      'fas_menor',
+      'mib_mayor',
+      'do_menor',
+      'mi_mayor',
+      'lab_mayor',
+      're_mayor',
+      'sib_mayor',
+      'sol_menor',
+      'do_mayor',
+    ],
+    figurasPermitidas: ['h', 'hd', 'q', 'qd', '8d', '8', '16', 't3_8', 't5_16', 't6_16'],
+  },
+  {
+    nivel: 5,
+    titulo: 'Nivel 5 · 2 Voces Inicial',
+    etiquetaCorta: '2 voces · Inicial',
+    resumen: 'Doble pentagrama (Sol y Fa) · 3.ªs y 6.ªs paralelas y mov. contrario',
+    dosVoces: true,
+    compasesPorDefecto: 8,
+    compasesPermitidos: ['2/4', '3/4', '4/4'],
+    tonalidadIds: ['do_mayor', 'la_menor', 'sol_mayor', 'fa_mayor', 're_mayor', 'sib_mayor'],
+    figurasPermitidas: ['h', 'hd', 'q', '8'],
+  },
+  {
+    nivel: 6,
+    titulo: 'Nivel 6 · 2 Voces Ternario',
+    etiquetaCorta: '2 voces · 6/8, 9/8 y 16',
+    resumen: 'Subdivisión ternaria (6/8, 9/8), semicorcheas, puntillos y tresillos',
+    dosVoces: true,
+    compasesPorDefecto: 8,
+    compasesPermitidos: ['6/8', '9/8', '2/4', '3/4', '4/4'],
+    tonalidadIds: [
+      'do_mayor',
+      'la_menor',
+      'sol_mayor',
+      'mi_menor',
+      'fa_mayor',
+      're_menor',
+      're_mayor',
+      'sib_mayor',
+    ],
+    figurasPermitidas: ['h', 'hd', 'q', 'qd', '8d', '8', '16', 't3_8'],
+  },
+  {
+    nivel: 7,
+    titulo: 'Nivel 7 · Avanzado (2 Voces)',
+    etiquetaCorta: '2 voces · Avanzado',
+    resumen: 'Contrapunto independiente · Cinquillos, seisillos, retardos y 6/8 · 9/8 · 12/8',
+    dosVoces: true,
+    compasesPorDefecto: 8,
+    compasesPermitidos: ['2/4', '3/4', '4/4', '6/8', '9/8', '12/8'],
+    tonalidadIds: [
+      'do_mayor',
+      'la_menor',
+      'sol_mayor',
+      'mi_menor',
+      'fa_mayor',
+      're_menor',
+      're_mayor',
+      'sib_mayor',
+      'la_mayor',
+      'mib_mayor',
+    ],
+    figurasPermitidas: ['h', 'hd', 'q', 'qd', '8d', '8', '16', 't3_8', 't5_16', 't6_16'],
   },
 ];
 
 export const COMPASES_INFO = {
-  '2/4': { texto: '2/4', num: 2, den: 4, negrasPorCompas: 2, pulsosPorCompas: 2, negrasPorPulso: 1 },
-  '3/4': { texto: '3/4', num: 3, den: 4, negrasPorCompas: 3, pulsosPorCompas: 3, negrasPorPulso: 1 },
-  '4/4': { texto: '4/4', num: 4, den: 4, negrasPorCompas: 4, pulsosPorCompas: 4, negrasPorPulso: 1 },
-  '6/8': { texto: '6/8', num: 6, den: 8, negrasPorCompas: 3, pulsosPorCompas: 2, negrasPorPulso: 1.5 },
+  '2/4': { texto: '2/4', num: 2, den: 4, negrasPorCompas: 2, pulsosPorCompas: 2, negrasPorPulso: 1, ternario: false },
+  '3/4': { texto: '3/4', num: 3, den: 4, negrasPorCompas: 3, pulsosPorCompas: 3, negrasPorPulso: 1, ternario: false },
+  '4/4': { texto: '4/4', num: 4, den: 4, negrasPorCompas: 4, pulsosPorCompas: 4, negrasPorPulso: 1, ternario: false },
+  '6/8': { texto: '6/8', num: 6, den: 8, negrasPorCompas: 3, pulsosPorCompas: 2, negrasPorPulso: 1.5, ternario: true },
+  '9/8': { texto: '9/8', num: 9, den: 8, negrasPorCompas: 4.5, pulsosPorCompas: 3, negrasPorPulso: 1.5, ternario: true },
+  '12/8': { texto: '12/8', num: 12, den: 8, negrasPorCompas: 6, pulsosPorCompas: 4, negrasPorPulso: 1.5, ternario: true },
 };
 
 export const FIGURAS_VEX = {
-  w: { id: 'w', baseDur: 'w', puntillo: false, negras: 4, nombre: 'Redonda', simbolo: '𝅝' },
-  hd: { id: 'hd', baseDur: 'h', puntillo: true, negras: 3, nombre: 'Blanca con puntillo', simbolo: '𝅗𝅥.' },
-  h: { id: 'h', baseDur: 'h', puntillo: false, negras: 2, nombre: 'Blanca', simbolo: '𝅗𝅥' },
-  qd: { id: 'qd', baseDur: 'q', puntillo: true, negras: 1.5, nombre: 'Negra con puntillo', simbolo: '𝅘𝅥.' },
-  q: { id: 'q', baseDur: 'q', puntillo: false, negras: 1, nombre: 'Negra', simbolo: '𝅘𝅥' },
-  '8': { id: '8', baseDur: '8', puntillo: false, negras: 0.5, nombre: 'Corchea', simbolo: '𝅘𝅥𝅮' },
+  w: { id: 'w', baseDur: 'w', puntillo: false, negras: 4, nombre: 'Redonda', nombreCorto: 'Red.', simbolo: '𝅝', tuplet: null },
+  hd: { id: 'hd', baseDur: 'h', puntillo: true, negras: 3, nombre: 'Blanca punt.', nombreCorto: 'Bl.·', simbolo: '𝅗𝅥.', tuplet: null },
+  h: { id: 'h', baseDur: 'h', puntillo: false, negras: 2, nombre: 'Blanca', nombreCorto: 'Bl.', simbolo: '𝅗𝅥', tuplet: null },
+  qd: { id: 'qd', baseDur: 'q', puntillo: true, negras: 1.5, nombre: 'Negra punt.', nombreCorto: 'Neg.·', simbolo: '𝅘𝅥.', tuplet: null },
+  q: { id: 'q', baseDur: 'q', puntillo: false, negras: 1, nombre: 'Negra', nombreCorto: 'Neg.', simbolo: '𝅘𝅥', tuplet: null },
+  '8d': { id: '8d', baseDur: '8', puntillo: true, negras: 0.75, nombre: 'Corchea punt.', nombreCorto: 'Cor.·', simbolo: '𝅘𝅥𝅮.', tuplet: null },
+  '8': { id: '8', baseDur: '8', puntillo: false, negras: 0.5, nombre: 'Corchea', nombreCorto: 'Cor.', simbolo: '𝅘𝅥𝅮', tuplet: null },
+  '16': { id: '16', baseDur: '16', puntillo: false, negras: 0.25, nombre: 'Semicorchea', nombreCorto: 'Semi.', simbolo: '𝅘𝅥𝅯', tuplet: null },
+  t3_8: {
+    id: 't3_8',
+    baseDur: '8',
+    puntillo: false,
+    negras: 1 / 3,
+    nombre: 'Tresillo (3)',
+    nombreCorto: 'Tres.',
+    simbolo: '³𝅘𝅥𝅮',
+    tuplet: { numNotes: 3, notesOccupied: 2, label: '3' },
+  },
+  t5_16: {
+    id: 't5_16',
+    baseDur: '16',
+    puntillo: false,
+    negras: 1 / 5,
+    nombre: 'Cinquillo (5)',
+    nombreCorto: 'Cinq.',
+    simbolo: '⁵𝅘𝅥𝅯',
+    tuplet: { numNotes: 5, notesOccupied: 4, label: '5' },
+  },
+  t6_16: {
+    id: 't6_16',
+    baseDur: '16',
+    puntillo: false,
+    negras: 1 / 6,
+    nombre: 'Seisillo (6)',
+    nombreCorto: 'Seis.',
+    simbolo: '⁶𝅘𝅥𝅯',
+    tuplet: { numNotes: 6, notesOccupied: 4, label: '6' },
+  },
 };
 
 export const LISTA_FIGURAS_EDITOR = [
@@ -128,7 +207,12 @@ export const LISTA_FIGURAS_EDITOR = [
   FIGURAS_VEX.h,
   FIGURAS_VEX.qd,
   FIGURAS_VEX.q,
+  FIGURAS_VEX['8d'],
   FIGURAS_VEX['8'],
+  FIGURAS_VEX['16'],
+  FIGURAS_VEX.t3_8,
+  FIGURAS_VEX.t5_16,
+  FIGURAS_VEX.t6_16,
 ];
 
 const LETRAS_DIATONICAS = ['c', 'd', 'e', 'f', 'g', 'a', 'b'];
@@ -206,22 +290,23 @@ export function obtenerGradosEscala(tonalidad) {
   return grados;
 }
 
-// Dado un grado diatónico (puede ser negativo o >= 7) y una octava base relativa a la tónica,
-// devuelve { midi, letter, alt, octava, nombreVex, nombreLegible }
 export function construirNotaDesdeGrado(
   tonalidad,
   gradoAbsoluto,
   octavaTonica = 4,
-  alteracionCromatica = 0, // +1 ascendente, -1 descendente
+  alteracionCromatica = 0,
 ) {
   const grados = obtenerGradosEscala(tonalidad);
-  const tonicaBaseMidi = midiDesdeLetraYAlt(tonalidad.tonicaLetter, octavaTonica, obtenerMapaArmadura(tonalidad)[tonalidad.tonicaLetter]);
+  const tonicaBaseMidi = midiDesdeLetraYAlt(
+    tonalidad.tonicaLetter,
+    octavaTonica,
+    obtenerMapaArmadura(tonalidad)[tonalidad.tonicaLetter],
+  );
 
   const octRel = Math.floor(gradoAbsoluto / 7);
   const gradoMod = ((gradoAbsoluto % 7) + 7) % 7;
   const infoGrado = grados[gradoMod];
 
-  // Semitonos diatónicos desde la tónica
   const intervalosMayor = [0, 2, 4, 5, 7, 9, 11];
   const intervalosMenor = [0, 2, 3, 5, 7, 8, 10];
   const listaInt = tonalidad.modo === 'menor' ? intervalosMenor : intervalosMayor;
@@ -229,9 +314,7 @@ export function construirNotaDesdeGrado(
   const midiDiatonico = tonicaBaseMidi + octRel * 12 + listaInt[gradoMod];
   const midi = midiDiatonico + alteracionCromatica;
 
-  // Determinar octava exacta de la letra respecto a MIDI
   const naturalBase = PCS_NATURALES[infoGrado.letter];
-  // Calcular alteración real de la nota
   const accNumDiat = infoGrado.alt === '#' ? 1 : infoGrado.alt === 'b' ? -1 : 0;
   const accNumTotal = accNumDiat + alteracionCromatica;
   const altReal =
@@ -248,7 +331,6 @@ export function construirNotaDesdeGrado(
   };
 }
 
-// Convierte un paso diatónico absoluto (C4 = 28 -> c/4, pasos = octava * 7 + idxLetra) a nota en la tonalidad
 export function resolverNotaDesdePasoVex(pasoAbsoluto, tonalidad, modoAlt = 'auto') {
   const octava = Math.floor(pasoAbsoluto / 7);
   const idxLetra = ((pasoAbsoluto % 7) + 7) % 7;
@@ -277,7 +359,6 @@ export function resolverNotaDesdePasoVex(pasoAbsoluto, tonalidad, modoAlt = 'aut
   };
 }
 
-// Recalcula qué alteraciones deben imprimirse explícitamente en cada compás según la armadura
 export function recalcularAlteracionesCompas(notas, tonalidad) {
   const mapaArm = obtenerMapaArmadura(tonalidad);
   const estadoCompas = new Map();
@@ -303,108 +384,238 @@ function elegir(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+function repetir(figId, n) {
+  return Array.from({ length: n }, () => figId);
+}
+
+// Convierte un patrón de figuras (donde un grupo como 't3_8' aparece una vez como macro o varias veces seguidas)
+// en entradas individuales con metadatos de grupo de valoración especial (tuplet.id único)
+function expandirPatronConTuplets(patron, compasIdx, voz) {
+  const tokens = [];
+  let seqGrupo = 0;
+  let i = 0;
+  while (i < patron.length) {
+    const figId = patron[i];
+    const fig = FIGURAS_VEX[figId];
+    if (fig?.tuplet) {
+      seqGrupo += 1;
+      const gId = `t-c${compasIdx}-v${voz}-${seqGrupo}`;
+      const num = fig.tuplet.numNotes;
+      for (let k = 0; k < num; k++) {
+        tokens.push({
+          figId,
+          tuplet: {
+            id: gId,
+            numNotes: fig.tuplet.numNotes,
+            notesOccupied: fig.tuplet.notesOccupied,
+            label: fig.tuplet.label,
+          },
+          indiceEnTuplet: k,
+        });
+      }
+      // Si el patrón ya contenía los `num` tokens repetidos, saltar el resto
+      let repetidos = 1;
+      while (i + repetidos < patron.length && patron[i + repetidos] === figId && repetidos < num) {
+        repetidos += 1;
+      }
+      i += repetidos;
+    } else {
+      tokens.push({ figId, tuplet: null, indiceEnTuplet: -1 });
+      i += 1;
+    }
+  }
+  return tokens;
+}
+
+// Bloques de 1 pulso simple (1 negra) según nivel
+function obtenerPulsosSimples(nivel, soloBasico = false) {
+  const basico = [['q'], ['8', '8']];
+  if (soloBasico || nivel === 1 || nivel === 5) return basico;
+
+  const conSemi = [
+    ['16', '16', '16', '16'],
+    ['8', '16', '16'],
+    ['16', '16', '8'],
+    ['8d', '16'],
+  ];
+
+  const tresillo = [repetir('t3_8', 3)];
+  const avanzada = [repetir('t5_16', 5), repetir('t6_16', 6)];
+
+  if (nivel === 2) return basico;
+  if (nivel === 3 || nivel === 6) return [...basico, ...conSemi, ...tresillo];
+  return [...basico, ...conSemi, ...tresillo, ...avanzada];
+}
+
+// Bloques de 1 pulso compuesto/ternario (1.5 negras = 3 corcheas) según nivel
+function obtenerPulsosTernarios(nivel, soloBasico = false) {
+  const basico = [
+    ['8', '8', '8'],
+    ['q', '8'],
+    ['qd'],
+    ['8', 'q'],
+  ];
+  if (soloBasico || nivel <= 2 || nivel === 5) return basico;
+
+  const conSemi = [
+    ['8', '16', '16', '8'],
+    ['8d', '16', '8'],
+    ['8', '8d', '16'],
+    ['16', '16', '8', '8'],
+    ['16', '16', '16', '16', '16', '16'],
+  ];
+  return [...basico, ...conSemi];
+}
+
 // Patrones rítmicos válidos para cada compás y nivel (suman exactamente negrasPorCompas)
-function obtenerPatronesRitmicos(compasTexto, nivel, esFinal = false, permitirAvanzado = true) {
+function obtenerPatronesRitmicos(compasTexto, nivel, esFinal = false, soloBasico = false) {
+  const info = COMPASES_INFO[compasTexto] || COMPASES_INFO['4/4'];
+
+  // Compases finales y semicadencias claros y conclusivos
+  if (esFinal) {
+    if (compasTexto === '2/4') return [['h'], ['q', 'q']];
+    if (compasTexto === '3/4') return [['hd'], ['h', 'q']];
+    if (compasTexto === '4/4') return [['w'], ['h', 'h'], ['hd', 'q']];
+    if (compasTexto === '6/8') return [['hd'], ['qd', 'qd']];
+    if (compasTexto === '9/8') return [['hd', 'qd'], ['qd', 'qd', 'qd']];
+    return [['hd', 'hd'], ['qd', 'qd', 'hd']]; // 12/8
+  }
+
+  const esNivelEspecial = nivel === 3 || nivel === 4 || nivel === 6 || nivel === 7;
+  const esNivelMuyAvanzado = nivel === 4 || nivel === 7;
+
+  if (info.ternario) {
+    const pulsos = obtenerPulsosTernarios(nivel, soloBasico);
+    const patrones = [];
+    // Añadir combinaciones equilibradas por pulsos
+    const nPulsos = info.pulsosPorCompas;
+    const totalVariantes = nPulsos === 2 ? 12 : 10;
+    for (let k = 0; k < totalVariantes; k++) {
+      const p = [];
+      for (let b = 0; b < nPulsos; b++) {
+        // En el último pulso evitar siempre semicorcheas muy densas
+        const pool = b === nPulsos - 1 && Math.random() < 0.35 ? obtenerPulsosTernarios(2, true) : pulsos;
+        p.push(...elegir(pool));
+      }
+      patrones.push(p);
+    }
+    if (esNivelEspecial && !soloBasico) {
+      // Garantizar presencia real de semicorcheas / corchea con puntillo en compases ternarios
+      if (compasTexto === '6/8') {
+        patrones.push(['8d', '16', '8', '8', '8', '8']);
+        patrones.push(['8', '16', '16', '8', 'qd']);
+        patrones.push(['16', '16', '16', '16', '16', '16', 'q', '8']);
+      } else if (compasTexto === '9/8') {
+        patrones.push(['qd', '8d', '16', '8', '8', '8', '8']);
+        patrones.push(['8', '16', '16', '8', 'qd', 'q', '8']);
+      } else {
+        patrones.push(['qd', '8d', '16', '8', '8', '8', '8', 'qd']);
+        patrones.push(['8', '16', '16', '8', 'q', '8', '8d', '16', '8', 'qd']);
+      }
+    }
+    return patrones;
+  }
+
+  // Compases simples: 2/4, 3/4, 4/4
   if (compasTexto === '2/4') {
-    if (esFinal) {
-      return [['h'], ['q', 'q']];
+    const base =
+      nivel === 1 || soloBasico
+        ? [['q', 'q'], ['8', '8', 'q'], ['q', '8', '8'], ['h']]
+        : [['q', 'q'], ['8', '8', 'q'], ['q', '8', '8'], ['8', '8', '8', '8'], ['h'], ['qd', '8'], ['8', 'q', '8']];
+    if (!soloBasico && esNivelEspecial) {
+      base.push(['16', '16', '16', '16', 'q']);
+      base.push(['8d', '16', 'q']);
+      base.push(['q', '8', '16', '16']);
+      base.push(['16', '16', '8', '8', '8']);
+      base.push([...repetir('t3_8', 3), 'q']);
+      base.push(['q', ...repetir('t3_8', 3)]);
     }
-    if (nivel === 1) {
-      return [
-        ['q', 'q'],
-        ['8', '8', 'q'],
-        ['q', '8', '8'],
-        ['h'],
-      ];
-    }
-    const base = [
-      ['q', 'q'],
-      ['8', '8', 'q'],
-      ['q', '8', '8'],
-      ['8', '8', '8', '8'],
-      ['h'],
-    ];
-    if (permitirAvanzado) {
-      base.push(['qd', '8']); // Puntillo
-      base.push(['8', 'q', '8']); // Síncopa
+    if (!soloBasico && esNivelMuyAvanzado) {
+      base.push([...repetir('t5_16', 5), 'q']);
+      base.push(['q', ...repetir('t6_16', 6)]);
+      base.push([...repetir('t6_16', 6), '8', '8']);
+      base.push([...repetir('t3_8', 3), '16', '16', '16', '16']);
     }
     return base;
   }
 
   if (compasTexto === '3/4') {
-    if (esFinal) {
-      return [['hd'], ['h', 'q']];
+    const base =
+      nivel === 1 || soloBasico
+        ? [
+            ['q', 'q', 'q'],
+            ['h', 'q'],
+            ['q', 'h'],
+            ['8', '8', 'q', 'q'],
+            ['q', '8', '8', 'q'],
+          ]
+        : [
+            ['q', 'q', 'q'],
+            ['h', 'q'],
+            ['q', 'h'],
+            ['8', '8', 'q', 'q'],
+            ['q', '8', '8', 'q'],
+            ['q', 'q', '8', '8'],
+            ['qd', '8', 'q'],
+            ['q', 'qd', '8'],
+            ['8', 'q', '8', 'q'],
+          ];
+    if (!soloBasico && esNivelEspecial) {
+      base.push(['q', '16', '16', '16', '16', 'q']);
+      base.push(['8d', '16', 'q', '8', '8']);
+      base.push(['h', ...repetir('t3_8', 3)]);
+      base.push(['q', ...repetir('t3_8', 3), 'q']);
+      base.push([...repetir('t3_8', 3), '8', '16', '16', 'q']);
     }
-    if (nivel === 1) {
-      return [
-        ['q', 'q', 'q'],
-        ['h', 'q'],
-        ['q', 'h'],
-        ['8', '8', 'q', 'q'],
-        ['q', '8', '8', 'q'],
-      ];
-    }
-    const base = [
-      ['q', 'q', 'q'],
-      ['h', 'q'],
-      ['q', 'h'],
-      ['8', '8', 'q', 'q'],
-      ['q', '8', '8', 'q'],
-      ['q', 'q', '8', '8'],
-    ];
-    if (permitirAvanzado) {
-      base.push(['qd', '8', 'q']); // Puntillo
-      base.push(['q', 'qd', '8']);
-      base.push(['8', 'q', '8', 'q']); // Síncopa
-    }
-    return base;
-  }
-
-  if (compasTexto === '4/4') {
-    if (esFinal) {
-      return [['w'], ['h', 'h'], ['hd', 'q']];
-    }
-    if (nivel === 1) {
-      return [
-        ['q', 'q', 'q', 'q'],
-        ['h', 'q', 'q'],
-        ['q', 'q', 'h'],
-        ['h', 'h'],
-        ['8', '8', 'q', '8', '8', 'q'],
-        ['q', '8', '8', 'h'],
-      ];
-    }
-    const base = [
-      ['q', 'q', 'q', 'q'],
-      ['h', 'q', 'q'],
-      ['q', 'q', 'h'],
-      ['8', '8', 'q', 'h'],
-      ['h', '8', '8', 'q'],
-    ];
-    if (permitirAvanzado) {
-      base.push(['qd', '8', 'q', 'q']);
-      base.push(['q', 'qd', '8', 'q']);
-      base.push(['8', 'q', '8', 'q', 'q']); // Síncopa
-      base.push(['q', '8', 'q', '8', 'q']); // Síncopa interna
+    if (!soloBasico && esNivelMuyAvanzado) {
+      base.push(['q', ...repetir('t5_16', 5), 'q']);
+      base.push([...repetir('t6_16', 6), 'h']);
+      base.push(['8d', '16', ...repetir('t3_8', 3), 'q']);
+      base.push(['q', ...repetir('t6_16', 6), '8', '8']);
     }
     return base;
   }
 
-  // 6/8 (suma 3.0 negras = 6 corcheas)
-  if (esFinal) {
-    return [['hd'], ['qd', 'qd']];
+  // 4/4
+  const base =
+    nivel === 1 || soloBasico
+      ? [
+          ['q', 'q', 'q', 'q'],
+          ['h', 'q', 'q'],
+          ['q', 'q', 'h'],
+          ['h', 'h'],
+          ['8', '8', 'q', '8', '8', 'q'],
+          ['q', '8', '8', 'h'],
+        ]
+      : [
+          ['q', 'q', 'q', 'q'],
+          ['h', 'q', 'q'],
+          ['q', 'q', 'h'],
+          ['8', '8', 'q', 'h'],
+          ['h', '8', '8', 'q'],
+          ['qd', '8', 'q', 'q'],
+          ['q', 'qd', '8', 'q'],
+          ['8', 'q', '8', 'q', 'q'],
+          ['q', '8', 'q', '8', 'q'],
+        ];
+  if (!soloBasico && esNivelEspecial) {
+    base.push(['q', '16', '16', '16', '16', 'h']);
+    base.push(['8d', '16', 'q', '8', '8', 'q']);
+    base.push(['q', ...repetir('t3_8', 3), 'q', '8', '8']);
+    base.push(['h', '8', '16', '16', 'q']);
+    base.push([...repetir('t3_8', 3), 'q', ...repetir('t3_8', 3), 'q']);
   }
-  return [
-    ['8', '8', '8', '8', '8', '8'],
-    ['qd', '8', '8', '8'],
-    ['8', '8', '8', 'qd'],
-    ['q', '8', 'q', '8'],
-    ['qd', 'q', '8'],
-    ['q', '8', 'qd'],
-  ];
+  if (!soloBasico && esNivelMuyAvanzado) {
+    base.push(['q', ...repetir('t5_16', 5), 'h']);
+    base.push(['8d', '16', ...repetir('t6_16', 6), 'h']);
+    base.push(['h', ...repetir('t3_8', 3), '16', '16', '16', '16']);
+    base.push(['q', ...repetir('t6_16', 6), 'q', '8', '8']);
+    const pulsos = obtenerPulsosSimples(nivel, false);
+    base.push([...elegir(pulsos), ...elegir(pulsos), 'h']);
+  }
+  return base;
 }
 
-// Grados armónicos permitidos por función tonal
 const ACORDES_FUNCION = {
   I: [0, 2, 4],
   IV: [3, 5, 0],
@@ -412,74 +623,80 @@ const ACORDES_FUNCION = {
   V: [4, 6, 1],
   vi: [5, 0, 2],
   III: [2, 4, 6],
-  'V/V': [1, 3, 5], // II# (3# = sensible secundaria hacia V)
-  'V/III': [6, 1, 3], // En menor: VII -> III
+  'V/V': [1, 3, 5],
+  'V/III': [6, 1, 3],
 };
 
 function construirPlanArmonico(numCompases, nivel, modo) {
   if (numCompases === 4) {
     return ['I', elegir(['IV', 'ii']), 'V', 'I'];
   }
-  // 8 compases: Semifrase A (c4 = semicadencia V), Semifrase B (c8 = cadencia perfecta I)
-  if (nivel === 3 || nivel === 5) {
+  if (nivel === 4 || nivel === 7) {
     const flexion = modo === 'menor' ? ['V/III', 'III'] : ['V/V', 'V'];
     return [
       'I',
       elegir(['IV', 'ii', 'vi']),
       elegir(['I', 'ii']),
-      'V', // Semicadencia
+      'V',
       flexion[0],
       flexion[1],
       elegir(['IV', 'ii', 'V']),
-      'I', // Cadencia perfecta
+      'I',
     ];
   }
   return [
     'I',
     elegir(['IV', 'ii']),
     elegir(['I', 'vi', 'IV']),
-    'V', // Semicadencia
+    'V',
     elegir(['I', 'vi']),
     elegir(['IV', 'ii']),
     'V',
-    'I', // Cadencia perfecta
+    'I',
   ];
 }
 
-// Selecciona nota en 1 voz respetando ámbito, conducción melódica, sensibles y cromatismos
+function etiquetaRitmicaNota(fig, prevFigId) {
+  if (fig.id === 'qd') return 'Puntillo';
+  if (fig.id === '8d') return 'Cor. punt.';
+  if (fig.id === 't3_8') return 'Tresillo';
+  if (fig.id === 't5_16') return 'Cinquillo';
+  if (fig.id === 't6_16') return 'Seisillo';
+  if (prevFigId === '8' && fig.id === 'q') return 'Síncopa';
+  return null;
+}
+
 function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
   const plan = construirPlanArmonico(numCompases, nivel, tonalidad.modo);
-  // Nivel 1: ámbito de 5ª (grados 0..4 en octava 4, o -3..4 ajustado al registro cómodo)
   const gradoMin = nivel === 1 ? 0 : -2;
   const gradoMax = nivel === 1 ? 4 : 9;
-  const octBase = tonalidad.tonicaLetter === 'a' || tonalidad.tonicaLetter === 'b' ? 3 : 4;
-  // Para La menor / Si menor en clave de sol, octava 4 (La4..Mi5) o 3? Si es octava 4 para La menor: La4..Mi5 está perfecto en clave de sol!
-  const octRef = tonalidad.id === 'la_menor' && nivel === 1 ? 4 : octBase === 3 ? 4 : 4;
+  const octRef = 4;
 
-  let gradoActual = elegir(nivel === 1 ? [0, 2, 4] : [0, 2, 4]);
+  let gradoActual = elegir([0, 2, 4]);
   const compases = [];
 
   for (let c = 0; c < numCompases; c++) {
     const func = plan[c];
     const esSemicadencia = numCompases === 8 && c === 3;
     const esCadenciaFinal = c === numCompases - 1;
-    const patron = elegir(
+    const patronRaw = elegir(
       obtenerPatronesRitmicos(
         compasInfo.texto,
         nivel,
         esCadenciaFinal || esSemicadencia,
-        nivel >= 2,
+        nivel === 1,
       ),
     );
+    const tokens = expandirPatronConTuplets(patronRaw, c, 1);
 
     const notasBrutas = [];
     let offset = 0;
 
-    for (let i = 0; i < patron.length; i++) {
-      const figId = patron[i];
-      const fig = FIGURAS_VEX[figId];
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      const fig = FIGURAS_VEX[tok.figId];
       const esPrimeraNotaDictado = c === 0 && i === 0;
-      const esUltimaNotaCompas = i === patron.length - 1;
+      const esUltimaNotaCompas = i === tokens.length - 1;
       const esUltimaNotaDictado = esCadenciaFinal && esUltimaNotaCompas;
 
       let altCrom = 0;
@@ -488,21 +705,26 @@ function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
       if (esPrimeraNotaDictado) {
         gradoActual = elegir([0, 2, 4]);
       } else if (esUltimaNotaDictado) {
-        // Resolver a tónica cercana (0 o 7)
         gradoActual = Math.abs(gradoActual - 7) < Math.abs(gradoActual - 0) && gradoMax >= 7 ? 7 : 0;
         etiqueta = 'Cadencia final';
       } else if (esSemicadencia && esUltimaNotaCompas) {
-        // Reposar en V (grado 4 o 1 o 6)
         const metas = [1, 4].filter((g) => g >= gradoMin && g <= gradoMax);
-        gradoActual = metas.length > 0 ? metas.reduce((a, b) => (Math.abs(b - gradoActual) < Math.abs(a - gradoActual) ? b : a)) : 4;
+        gradoActual =
+          metas.length > 0
+            ? metas.reduce((a, b) => (Math.abs(b - gradoActual) < Math.abs(a - gradoActual) ? b : a))
+            : 4;
         etiqueta = 'Semicadencia';
+      } else if (tok.tuplet && tok.indiceEnTuplet > 0) {
+        // Dentro de un grupo de valoración especial: conducción fluida por grados conjuntos
+        const prevDir = Math.random() < 0.5 ? 1 : -1;
+        let sig = gradoActual + prevDir;
+        if (sig > gradoMax || sig < gradoMin) sig = gradoActual - prevDir;
+        gradoActual = Math.max(gradoMin, Math.min(gradoMax, sig));
       } else {
-        // Paso melódico natural: mayoría grados conjuntos (+1/-1), saltos consonantes ocasionales
-        const esTiempoFuerte = i === 0 || offset === 0 || offset === 2;
+        const esTiempoFuerte = i === 0 || Math.abs(offset % compasInfo.negrasPorPulso) < EPS;
         const tonosAcorde = ACORDES_FUNCION[func] || [0, 2, 4];
 
         if (esTiempoFuerte) {
-          // Buscar nota del acorde cercana en el ámbito permitido
           const candidatos = [];
           for (let g = gradoMin; g <= gradoMax; g++) {
             const gm = ((g % 7) + 7) % 7;
@@ -511,31 +733,24 @@ function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
             }
           }
           if (candidatos.length > 0) {
-            // Evitar quedarse demasiado estático
             const distintos = candidatos.filter((g) => g !== gradoActual);
             gradoActual = distintos.length > 0 && Math.random() < 0.8 ? elegir(distintos) : elegir(candidatos);
           }
         } else {
-          // Nota débil: grado conjunto o nota de paso
           const paso = Math.random() < 0.5 ? 1 : -1;
           let sig = gradoActual + paso;
-          if (sig > gradoMax || sig < gradoMin) {
-            sig = gradoActual - paso;
-          }
+          if (sig > gradoMax || sig < gradoMin) sig = gradoActual - paso;
           gradoActual = Math.max(gradoMin, Math.min(gradoMax, sig));
 
-          // En Nivel 3: sensibles secundarias y cromatismos de paso
-          if (nivel === 3 && tonalidad.modo === 'mayor' && func === 'V/V' && ((gradoActual % 7) + 7) % 7 === 3) {
-            altCrom = 1; // #IV hacia V
+          if (nivel === 4 && tonalidad.modo === 'mayor' && func === 'V/V' && ((gradoActual % 7) + 7) % 7 === 3) {
+            altCrom = 1;
             etiqueta = 'Sensible sec.';
-          } else if (nivel === 3 && Math.random() < 0.22 && i < patron.length - 1) {
-            // Cromatismo de paso si el siguiente grado continúa en esa dirección
+          } else if (nivel === 4 && !tok.tuplet && Math.random() < 0.22 && i < tokens.length - 1) {
             altCrom = paso > 0 ? 1 : -1;
             etiqueta = 'Cromatismo';
           }
         }
 
-        // En modo menor sobre función V, elevar el grado VII (sensible)
         const gradoMod = ((gradoActual % 7) + 7) % 7;
         if (tonalidad.modo === 'menor' && (func === 'V' || (esCadenciaFinal && i === 0)) && gradoMod === 6) {
           altCrom = 1;
@@ -543,8 +758,8 @@ function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
         }
       }
 
-      if (!etiqueta && (figId === 'qd' || (i > 0 && patron[i - 1] === '8' && figId === 'q'))) {
-        etiqueta = figId === 'qd' ? 'Puntillo' : 'Síncopa';
+      if (!etiqueta && (!tok.tuplet || tok.indiceEnTuplet === 0)) {
+        etiqueta = etiquetaRitmicaNota(fig, i > 0 ? tokens[i - 1].figId : null);
       }
 
       const info = construirNotaDesdeGrado(tonalidad, gradoActual, octRef, altCrom);
@@ -555,6 +770,7 @@ function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
         puntillo: fig.puntillo,
         figuraId: fig.id,
         negras: fig.negras,
+        tuplet: tok.tuplet,
         inicioEnCompas: offset,
         etiquetaPedagogica: etiqueta,
       });
@@ -573,7 +789,6 @@ function generarMonodiaProgresiva(nivel, tonalidad, compasInfo, numCompases) {
   return compases;
 }
 
-// Verifica que dos intervalos consecutivos no formen 5ªs ni 8ªs paralelas
 function hayParalelasProhibidas(v1Prev, v2Prev, v1Curr, v2Curr) {
   if (!v1Prev || !v2Prev) return false;
   const intPrev = mod12(v1Prev.midi - v2Prev.midi);
@@ -581,10 +796,10 @@ function hayParalelasProhibidas(v1Prev, v2Prev, v1Curr, v2Curr) {
   const dir1 = Math.sign(v1Curr.midi - v1Prev.midi);
   const dir2 = Math.sign(v2Curr.midi - v2Prev.midi);
 
-  if (v1Curr.midi <= v2Curr.midi + 2) return true; // Cruce o unísono muy cerrado
+  if (v1Curr.midi <= v2Curr.midi + 2) return true;
   if (dir1 !== 0 && dir1 === dir2) {
-    if (intPrev === 7 && intCurr === 7) return true; // 5as paralelas
-    if (intPrev === 0 && intCurr === 0) return true; // 8as paralelas
+    if (intPrev === 7 && intCurr === 7) return true;
+    if (intPrev === 0 && intCurr === 0) return true;
   }
   return false;
 }
@@ -594,13 +809,20 @@ function esConsonanciaArmonica(midiSup, midiInf) {
   return intMod === 0 || intMod === 3 || intMod === 4 || intMod === 7 || intMod === 8 || intMod === 9;
 }
 
-// Generador a 2 voces (Niveles 4 y 5) con reglas reales de conducción de voces y contrapunto
+function patronReposoBajo(compasInfo) {
+  if (compasInfo.texto === '2/4') return ['h'];
+  if (compasInfo.texto === '3/4') return ['hd'];
+  if (compasInfo.texto === '4/4') return ['h', 'h'];
+  if (compasInfo.texto === '6/8') return ['qd', 'qd'];
+  if (compasInfo.texto === '9/8') return ['qd', 'qd', 'qd'];
+  return ['hd', 'hd'];
+}
+
 function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
   const plan = construirPlanArmonico(numCompases, nivel, tonalidad.modo);
   const octSoprano = 4;
   const octBajo = 3;
 
-  // Inicializar tónica en soprano y bajo
   let g1 = elegir([2, 4, 0]);
   let g2 = 0;
 
@@ -615,63 +837,74 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
     const esCadenciaFinal = c === numCompases - 1;
     const tonosAcorde = ACORDES_FUNCION[func] || [0, 2, 4];
 
-    // Elegir patrones para Voz 1 y Voz 2
-    let patron1;
-    let patron2;
+    let patron1Raw;
+    let patron2Raw;
 
-    if (nivel === 4) {
-      // Homofónico o muy simple
-      patron1 = elegir(obtenerPatronesRitmicos(compasInfo.texto, 1, esCadenciaFinal || esSemicadencia, false));
+    if (nivel === 5) {
+      patron1Raw = elegir(obtenerPatronesRitmicos(compasInfo.texto, 1, esCadenciaFinal || esSemicadencia, true));
       if (esCadenciaFinal || esSemicadencia || Math.random() < 0.72) {
-        patron2 = [...patron1];
+        patron2Raw = [...patron1Raw];
       } else {
-        // Bajo en figura más larga (blancas/negras)
-        patron2 = compasInfo.texto === '2/4' ? ['h'] : compasInfo.texto === '3/4' ? ['hd'] : ['h', 'h'];
+        patron2Raw = patronReposoBajo(compasInfo);
       }
     } else {
-      // Nivel 5: Contrapunto tonal a dos voces independiente (imitaciones, floreos, retardos)
-      const p1Opciones = obtenerPatronesRitmicos(compasInfo.texto, 3, esCadenciaFinal || esSemicadencia, true);
-      patron1 = elegir(p1Opciones);
+      const p1Opciones = obtenerPatronesRitmicos(compasInfo.texto, nivel, esCadenciaFinal || esSemicadencia, false);
+      patron1Raw = elegir(p1Opciones);
 
       if (esCadenciaFinal) {
-        patron2 = compasInfo.texto === '2/4' ? ['h'] : compasInfo.texto === '3/4' ? ['hd'] : compasInfo.texto === '6/8' ? ['hd'] : ['w'];
-      } else if (c === 1 && compases[0]) {
-        // Imitación rítmica en Voz 2 del compás 1 de Voz 1
-        patron2 = compases[0].notasVoz1.map((n) => n.figuraId);
-      } else if (patron1.length >= 4) {
-        // Voz 1 más movida -> Voz 2 más reposada
-        patron2 =
+        patron2Raw =
+          compasInfo.texto === '2/4'
+            ? ['h']
+            : compasInfo.texto === '3/4'
+            ? ['hd']
+            : compasInfo.texto === '6/8'
+            ? ['hd']
+            : compasInfo.texto === '9/8'
+            ? ['hd', 'qd']
+            : compasInfo.texto === '12/8'
+            ? ['hd', 'hd']
+            : ['w'];
+      } else if (c === 1 && compases[0] && compases[0].notasVoz1.length <= 6) {
+        patron2Raw = compases[0].notasVoz1.map((n) => n.figuraId);
+      } else if (patron1Raw.length >= 4) {
+        patron2Raw =
           compasInfo.texto === '2/4'
             ? ['q', 'q']
             : compasInfo.texto === '3/4'
             ? elegir([['h', 'q'], ['q', 'q', 'q']])
             : compasInfo.texto === '6/8'
             ? ['qd', 'qd']
+            : compasInfo.texto === '9/8'
+            ? ['qd', 'qd', 'qd']
+            : compasInfo.texto === '12/8'
+            ? ['hd', 'hd']
             : elegir([['h', 'h'], ['h', 'q', 'q']]);
       } else {
-        // Voz 1 más lenta -> Voz 2 hace contrapunto en corcheas/negras (notas de paso/floreo)
-        const p2Opciones = obtenerPatronesRitmicos(compasInfo.texto, 2, false, true).filter((p) => p.length >= patron1.length);
-        patron2 = elegir(p2Opciones.length > 0 ? p2Opciones : [['q', 'q']]);
+        const p2Opciones = obtenerPatronesRitmicos(compasInfo.texto, 2, false, false).filter(
+          (p) => p.length >= patron1Raw.length,
+        );
+        patron2Raw = elegir(p2Opciones.length > 0 ? p2Opciones : patronReposoBajo(compasInfo));
       }
     }
 
-    // Construir notas del Bajo (Voz 2) primero en base a la armonía y rango C2..D4 (grados -7..2 respecto a octBajo=3)
+    const tokens2 = expandirPatronConTuplets(patron2Raw, c, 2);
     const notas2Brutas = [];
     let off2 = 0;
-    for (let i = 0; i < patron2.length; i++) {
-      const fig = FIGURAS_VEX[patron2[i]];
+
+    for (let i = 0; i < tokens2.length; i++) {
+      const tok = tokens2[i];
+      const fig = FIGURAS_VEX[tok.figId];
       let alt2 = 0;
       let etiq2 = null;
 
       if (c === 0 && i === 0) {
-        g2 = 0; // Tónica en bajo al empezar
-      } else if (esCadenciaFinal && i === patron2.length - 1) {
         g2 = 0;
-      } else if (esSemicadencia && i === patron2.length - 1) {
-        g2 = 4 - 7; // Dominante en registro grave cómodo
+      } else if (esCadenciaFinal && i === tokens2.length - 1) {
+        g2 = 0;
+      } else if (esSemicadencia && i === tokens2.length - 1) {
+        g2 = 4 - 7;
         if (construirNotaDesdeGrado(tonalidad, g2, octBajo).midi < 43) g2 = 4;
       } else if (i === 0) {
-        // Fundamental o 1ª inversión del acorde de la función
         const raiz = tonosAcorde[0];
         const tercera = tonosAcorde[1];
         const candidatos = [raiz, raiz - 7, tercera, tercera - 7].filter((g) => {
@@ -680,11 +913,12 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
         });
         g2 = candidatos.length > 0 ? elegir(candidatos) : 0;
       } else {
-        // Movimiento de paso o salto de 4ª/5ª/3ª dentro del acorde
-        const cand = [-1, 1, -2, 2].map((d) => g2 + d).filter((g) => {
-          const m = construirNotaDesdeGrado(tonalidad, g, octBajo).midi;
-          return m >= 45 && m <= 60;
-        });
+        const cand = [-1, 1, -2, 2]
+          .map((d) => g2 + d)
+          .filter((g) => {
+            const m = construirNotaDesdeGrado(tonalidad, g, octBajo).midi;
+            return m >= 45 && m <= 60;
+          });
         g2 = cand.length > 0 ? elegir(cand) : g2;
       }
 
@@ -692,7 +926,7 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
       if (tonalidad.modo === 'menor' && func === 'V' && gm2 === 6) {
         alt2 = 1;
       }
-      if (c === 1 && nivel === 5 && i === 0) etiq2 = 'Imitación';
+      if (c === 1 && nivel >= 6 && i === 0) etiq2 = 'Imitación';
 
       const info2 = construirNotaDesdeGrado(tonalidad, g2, octBajo, alt2);
       notas2Brutas.push({
@@ -702,21 +936,22 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
         puntillo: fig.puntillo,
         figuraId: fig.id,
         negras: fig.negras,
+        tuplet: tok.tuplet,
         inicioEnCompas: off2,
         etiquetaPedagogica: etiq2,
       });
       off2 += fig.negras;
     }
 
-    // Construir Voz 1 (Soprano) alineada armónica y contrapuntísticamente contra notas2Brutas
+    const tokens1 = expandirPatronConTuplets(patron1Raw, c, 1);
     const notas1Brutas = [];
     let off1 = 0;
 
-    for (let i = 0; i < patron1.length; i++) {
-      const fig = FIGURAS_VEX[patron1[i]];
-      // Encontrar la nota de Voz 2 sonando en `off1`
+    for (let i = 0; i < tokens1.length; i++) {
+      const tok = tokens1[i];
+      const fig = FIGURAS_VEX[tok.figId];
       const notaBajoActiva =
-        notas2Brutas.find((n2) => off1 >= n2.inicioEnCompas - 0.001 && off1 < n2.inicioEnCompas + n2.negras - 0.001) ||
+        notas2Brutas.find((n2) => off1 >= n2.inicioEnCompas - EPS && off1 < n2.inicioEnCompas + n2.negras - EPS) ||
         notas2Brutas[0];
 
       let mejorG1 = g1;
@@ -724,20 +959,25 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
       let etiq1 = null;
 
       if (c === 0 && i === 0) {
-        // Arranque consonante (3ª o 5ª o 8ª por encima del bajo)
         const candInicio = [2, 4, 7].filter((g) => {
           const info = construirNotaDesdeGrado(tonalidad, g, octSoprano);
           return info.midi >= 60 && info.midi <= 77 && esConsonanciaArmonica(info.midi, notaBajoActiva.midi);
         });
         mejorG1 = candInicio.length > 0 ? elegir(candInicio) : 2;
-      } else if (esCadenciaFinal && i === patron1.length - 1) {
+      } else if (esCadenciaFinal && i === tokens1.length - 1) {
         mejorG1 = 0;
         if (construirNotaDesdeGrado(tonalidad, 7, octSoprano).midi - notaBajoActiva.midi <= 16) {
           mejorG1 = Math.abs(g1 - 7) < Math.abs(g1 - 0) ? 7 : 0;
         }
         etiq1 = 'Cadencia final';
+      } else if (tok.tuplet && tok.indiceEnTuplet > 0) {
+        // Notas internas de valoración especial: paso melódico conjunto evitando cruce
+        const opcionesPaso = [g1 + 1, g1 - 1, g1 + 2, g1 - 2].filter((g) => {
+          const infoCand = construirNotaDesdeGrado(tonalidad, g, octSoprano);
+          return infoCand.midi >= 60 && infoCand.midi <= 79 && infoCand.midi > notaBajoActiva.midi + 2;
+        });
+        mejorG1 = opcionesPaso.length > 0 ? elegir(opcionesPaso.slice(0, 2)) : g1;
       } else {
-        // Evaluar candidatos cercanos a g1 en rango C4..G5 (grados 0..10)
         const candidatos = [];
         for (let g = -1; g <= 10; g++) {
           let alt = 0;
@@ -745,7 +985,7 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
           if (tonalidad.modo === 'menor' && (func === 'V' || esCadenciaFinal) && gm === 6) {
             alt = 1;
           }
-          if (nivel === 5 && func === 'V/V' && tonalidad.modo === 'mayor' && gm === 3) {
+          if (nivel === 7 && func === 'V/V' && tonalidad.modo === 'mayor' && gm === 3) {
             alt = 1;
           }
 
@@ -753,41 +993,34 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
           if (infoCand.midi < 60 || infoCand.midi > 79) continue;
           if (infoCand.midi <= notaBajoActiva.midi + 2) continue;
 
-          // En parte fuerte exigir consonancia armónica (o retardo 4-3/7-6 en Nivel 5 si luego hay paso descendente)
-          const esFuerte = i === 0 || off1 === 0 || off1 === 2;
+          const esFuerte = i === 0 || Math.abs(off1 % compasInfo.negrasPorPulso) < EPS;
           const consonante = esConsonanciaArmonica(infoCand.midi, notaBajoActiva.midi);
           const intMod = mod12(infoCand.midi - notaBajoActiva.midi);
-
-          // Nivel 4: preferir 3as y 6as
           const es3ao6a = intMod === 3 || intMod === 4 || intMod === 8 || intMod === 9;
 
           if (esFuerte && !consonante) {
-            // Permitir retardo 4-3 o 7-6 solo en Nivel 5 si mantiene la nota anterior (preparación)
             const esRetardoPosible =
-              nivel === 5 &&
+              nivel === 7 &&
               prevV1 &&
               infoCand.midi === prevV1.midi &&
               (intMod === 5 || intMod === 10 || intMod === 11) &&
-              i < patron1.length - 1;
+              i < tokens1.length - 1;
             if (!esRetardoPosible) continue;
           }
 
           if (hayParalelasProhibidas(prevV1, prevV2, infoCand, notaBajoActiva)) continue;
 
-          // Puntuación musical del candidato
           const distMel = Math.abs(g - g1);
           if (distMel > 4) continue;
 
           let score = 10 - distMel * 1.6;
           if (es3ao6a) score += 4.5;
           if (consonante) score += 2.5;
-          // Preferir movimiento contrario respecto al bajo
           if (prevV1 && prevV2) {
             const d1 = Math.sign(infoCand.midi - prevV1.midi);
             const d2 = Math.sign(notaBajoActiva.midi - prevV2.midi);
             if (d1 !== 0 && d2 !== 0 && d1 === -d2) score += 3.5;
           }
-          // Si venimos de una disonancia de retardo (4ª o 7ª), forzar resolución descendente por grado conjunto!
           if (prevV1 && prevV2 && !esConsonanciaArmonica(prevV1.midi, prevV2.midi)) {
             if (g === g1 - 1) score += 25;
             else score -= 30;
@@ -811,12 +1044,14 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
             etiq1 = Math.abs(elegido.g - g1) === 1 ? 'Nota de paso' : 'Floreo';
           }
         } else {
-          // Respaldo seguro: 3ª o 6ª encima del bajo
           mejorG1 = Math.max(0, Math.min(9, g1 + (g1 <= 4 ? 1 : -1)));
         }
       }
 
-      if (esSemicadencia && i === patron1.length - 1) etiq1 = 'Semicadencia';
+      if (esSemicadencia && i === tokens1.length - 1) etiq1 = 'Semicadencia';
+      if (!etiq1 && tok.tuplet && tok.indiceEnTuplet === 0) {
+        etiq1 = etiquetaRitmicaNota(fig, null);
+      }
 
       g1 = mejorG1;
       const info1 = construirNotaDesdeGrado(tonalidad, g1, octSoprano, mejorAlt);
@@ -827,6 +1062,7 @@ function generarDosVocesProgresivo(nivel, tonalidad, compasInfo, numCompases) {
         puntillo: fig.puntillo,
         figuraId: fig.id,
         negras: fig.negras,
+        tuplet: tok.tuplet,
         inicioEnCompas: off1,
         etiquetaPedagogica: etiq1,
       };
@@ -885,7 +1121,6 @@ export function generarDictadoProgresivo({
   };
 }
 
-// Construye los eventos de reproducción para Todo, Fragmento A/B/C/D o Comprobación final
 export function construirSegmentoReproduccion(dictado, tipoSegmento = 'completo') {
   const { compases, compas, dosVoces } = dictado;
   const n = compases.length;
@@ -955,7 +1190,6 @@ export function construirSegmentoReproduccion(dictado, tipoSegmento = 'completo'
     cursorNegras += compas.negrasPorCompas;
   }
 
-  // Añadir la primera nota/díada del compás siguiente como enlace de estudio
   if (enlaceSiguiente && indices.length > 0) {
     const idxEnlace = indices[indices.length - 1] + 1;
     const compEnlace = compases[idxEnlace];
@@ -1002,7 +1236,6 @@ export function construirSegmentoReproduccion(dictado, tipoSegmento = 'completo'
   };
 }
 
-// Crea la ficha vacía del alumno sin notas iniciales ni pistas
 export function crearFichaVaciaAlumno(dictado) {
   return dictado.compases.map((_comp, idx) => ({
     indice: idx,
@@ -1011,7 +1244,6 @@ export function crearFichaVaciaAlumno(dictado) {
   }));
 }
 
-// Evalúa la ficha interactiva del alumno compás a compás y voz a voz
 export function evaluarFichaAlumno(dictado, fichaAlumno) {
   let totalNotas = 0;
   let aciertosExactos = 0;
@@ -1025,7 +1257,6 @@ export function evaluarFichaAlumno(dictado, fichaAlumno) {
       const estados = [];
       for (let i = 0; i < respNotas.length; i++) {
         const resp = respNotas[i];
-        // Buscar coincidencia exacta o por índice en el compás
         const obj = objNotas[i] || null;
         const alturaOk = Boolean(obj && obj.midi === resp.midi);
         const ritmoOk = Boolean(obj && obj.figuraId === resp.figuraId);
@@ -1040,7 +1271,6 @@ export function evaluarFichaAlumno(dictado, fichaAlumno) {
         });
       }
 
-      // Contar sobre el máximo entre objetivo y respuesta (excluyendo la 1.ª nota dada si se desea, o contando todas)
       for (let i = 0; i < objNotas.length; i++) {
         const obj = objNotas[i];
         const resp = respNotas[i] || null;
@@ -1049,7 +1279,6 @@ export function evaluarFichaAlumno(dictado, fichaAlumno) {
         if (resp && obj.figuraId === resp.figuraId) aciertosRitmo += 1;
         if (resp && obj.midi === resp.midi && obj.figuraId === resp.figuraId) aciertosExactos += 1;
       }
-      // Penalizar notas extra sobrantes
       if (respNotas.length > objNotas.length) {
         totalNotas += respNotas.length - objNotas.length;
       }

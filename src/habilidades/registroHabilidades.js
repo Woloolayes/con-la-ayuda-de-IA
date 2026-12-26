@@ -51,7 +51,7 @@ export const HABILIDADES = [
     titulo: 'Dictado Musical',
     subtitulo: 'Progresión pedagógica de conservatorio (1 y 2 voces)',
     descripcion:
-      'Dictados progresivos en 5 niveles hasta contrapunto a 2 voces en Sol y Fa, con tónica y entonación, fragmentos A–D, ficha de alumno o editor VexFlow y piano Salamander.',
+      'Dictados progresivos en 7 niveles hasta contrapunto a 2 voces en Sol y Fa, con semicorcheas, tresillos, cinquillos, seisillos, compases ternarios (6/8, 9/8, 12/8), arpegios previos IV–I–V7 y piano Salamander.',
     etiqueta: 'Entrenamiento auditivo',
     icono: 'Music',
   },
